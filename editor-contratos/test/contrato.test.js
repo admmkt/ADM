@@ -87,3 +87,18 @@ test('contratos agrupados por cliente', () => {
   // Homônimos com CPFs diferentes não se misturam.
   assert.deepEqual(ids([lista[0], novo(8, 'José Silva', '111.444.777-35', 1), lista[1]]), [[8], [2], [1]]);
 });
+
+test('parcelas pagas, valor a receber e divisão do restante', () => {
+  const c = preenchido();
+  assert.equal(M.faltaReceber(c), 8600000);
+  c.parcelas[0].paga = true;
+  assert.equal(M.faltaReceber(c), 5600000);
+  assert.equal(M.porCliente([c])[0].falta, 5600000);
+  c.valor = 8600001;
+  M.dividir(c);
+  assert.deepEqual(c.parcelas.map((p) => p.valor), [3000000, 2800001, 2800000]);
+  c.parcelas.forEach((p) => { p.paga = true; });
+  assert.equal(M.faltaReceber(c), 0);
+  assert.ok(!M.podeDividir(c));
+  assert.ok(!texto(c).includes('Paga'));
+});

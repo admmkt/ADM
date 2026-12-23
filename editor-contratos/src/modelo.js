@@ -27,6 +27,7 @@ const Modelo = (() => {
     return {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       alterado: Date.now(),
+      situacao: 'andamento',
       empresa: { ...EMPRESA_VAZIA, ...empresa },
       cliente: { tipo: 'pf', nome: '', qualificacao: 'brasileiro(a)', documento: '', representante: '', endereco: '', bairro: '', cidade: '', uf: 'MG', cep: '' },
       obra: { mesmo: true, endereco: '', bairro: '', cidade: '', uf: 'MG', cep: '' },
@@ -50,6 +51,17 @@ const Modelo = (() => {
 
   const nomeParcela = (p, i, total) => p.nome || (total === 1 ? 'Pagamento único' : i === 0 ? 'Entrada' : `${i + 1}ª parcela`);
   const somaParcelas = (c) => c.parcelas.reduce((s, p) => s + (p.valor || 0), 0);
+  const somaPagas = (c) => c.parcelas.reduce((s, p) => s + (p.paga ? p.valor || 0 : 0), 0);
+  const faltaReceber = (c) => Math.max(0, (c.valor || 0) - somaPagas(c));
+  /* Divide igualmente entre as parcelas em aberto o que falta receber; as pagas não mudam. */
+  const podeDividir = (c) => c.parcelas.some((p) => !p.paga) && faltaReceber(c) > 0;
+  function dividir(c) {
+    const abertas = c.parcelas.filter((p) => !p.paga);
+    const falta = faltaReceber(c);
+    const base = Math.floor(falta / abertas.length);
+    // Os centavos que sobram ficam na primeira parcela em aberto.
+    abertas.forEach((p, i) => { p.valor = base + (i === 0 ? falta - base * abertas.length : 0); });
+  }
   const usaMedidas = (c) => c.servico.itens.some((i) => i.texto.includes('{medidas}'));
   const cidadeUf = (o) => (o.cidade ? o.cidade + (o.uf ? `/${o.uf}` : '') : '');
   const foroDe = (c) => c.foro || cidadeUf(c.empresa);
@@ -226,12 +238,13 @@ const Modelo = (() => {
       g.contratos.sort((a, b) => b.alterado - a.alterado);
       g.cliente = (g.contratos.find((x) => x.cliente.documento) || g.contratos[0]).cliente;
       g.total = g.contratos.reduce((s, x) => s + (x.valor || 0), 0);
+      g.falta = g.contratos.reduce((s, x) => s + faltaReceber(x), 0);
     }
     return grupos.sort((a, b) => b.contratos[0].alterado - a.contratos[0].alterado);
   }
 
   const nomeArquivo = (c) => `${['Contrato', c.cliente.nome, c.servico.nome].map((t) => t.replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ').trim()).filter(Boolean).join(' - ')}.pdf`;
 
-  return { EMPRESA_VAZIA, GALPAO, copia, novoContrato, nomeParcela, somaParcelas, usaMedidas, cidadeUf, semAcento, porCliente, blocos, pendencias, nomeArquivo };
+  return { EMPRESA_VAZIA, GALPAO, copia, novoContrato, nomeParcela, somaParcelas, faltaReceber, podeDividir, dividir, usaMedidas, cidadeUf, semAcento, porCliente, blocos, pendencias, nomeArquivo };
 })();
 if (typeof module !== 'undefined') module.exports = Modelo;

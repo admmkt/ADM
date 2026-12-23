@@ -5,6 +5,7 @@
 
   const inicio = await window.api.carregar();
   const dados = { empresa: null, servicos: [Modelo.copia(Modelo.GALPAO)], contratos: [], ...inicio.dados };
+  for (const x of dados.contratos) x.situacao ||= 'andamento'; // contratos da versão 1.1 ou anterior
   const primeiraVez = !dados.empresa;
   dados.empresa = dados.empresa || { ...Modelo.EMPRESA_VAZIA, ...inicio.empresaPadrao };
   let c = null; // contrato aberto
@@ -50,6 +51,7 @@
 
   /* ---------- Lista ---------- */
   const { semAcento } = Modelo;
+  const seletorSituacao = (x, extra) => `<select ${extra}>${[['andamento', 'Em andamento'], ['concluido', 'Concluído']].map(([v, t]) => `<option value="${v}" ${x.situacao === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   function desenharLista() {
     const q = semAcento($('#busca').value);
     const grupos = Modelo.porCliente(dados.contratos).filter((g) => semAcento(g.contratos
@@ -58,7 +60,7 @@
       <section class="cliente">
         <header>
           <div><h2>${esc(g.cliente.nome || 'Cliente sem nome')}</h2>
-            <p class="dica">${[esc(g.cliente.documento), g.contratos.length === 1 ? '1 contrato' : `${g.contratos.length} contratos`, `total de R$ ${Util.moeda(g.total)}`].filter(Boolean).join(' · ')}</p></div>
+            <p class="dica">${[esc(g.cliente.documento), g.contratos.length === 1 ? '1 contrato' : `${g.contratos.length} contratos`, `total de R$ ${Util.moeda(g.total)}`, g.falta ? `<b>falta receber R$ ${Util.moeda(g.falta)}</b>` : g.total ? 'tudo recebido' : ''].filter(Boolean).join(' · ')}</p></div>
           <button data-acao="novo-do-cliente" data-id="${g.contratos[0].id}">Novo contrato deste cliente</button>
         </header>
         ${g.contratos.map((x) => `<div class="linha-contrato">
@@ -70,6 +72,11 @@
           <button class="discreto" data-acao="abrir" data-id="${x.id}">Editar</button>
           <button class="discreto" data-acao="duplicar" data-id="${x.id}">Duplicar</button>
           <button class="discreto" data-acao="excluir" data-id="${x.id}">Excluir</button>
+          <div class="controle">
+            <label>Situação ${seletorSituacao(x, `data-situacao="${x.id}"`)}</label>
+            ${x.parcelas.map((p, i) => (p.valor ? `<label class="marca"><input type="checkbox" data-paga="${x.id}" data-i="${i}" ${p.paga ? 'checked' : ''}>${esc(Modelo.nomeParcela(p, i, x.parcelas.length))} R$ ${Util.moeda(p.valor)}</label>` : '')).join('')}
+            ${x.valor ? `<span class="falta">${Modelo.faltaReceber(x) ? `Falta receber R$ ${Util.moeda(Modelo.faltaReceber(x))}` : 'Tudo recebido'}</span>` : ''}
+          </div>
         </div>`).join('')}
       </section>`).join('') || `<p class="vazia">${q ? 'Nenhum contrato encontrado.' : 'Nenhum contrato ainda. Clique em “Novo contrato” para começar.'}</p>`;
   }
@@ -134,6 +141,7 @@
     const n = c.parcelas.length;
     const topo = $('#form').scrollTop;
     $('#form').innerHTML = [
+      secao('Controle', `<label class="campo"><span>Situação do contrato</span>${seletorSituacao(c, 'data-k="situacao"')}</label><p class="dica">A situação e as parcelas pagas não aparecem no contrato.</p>`),
       secao('Cliente', (clientesSalvos.length ? `<label class="campo"><span>Usar um cliente já cadastrado</span><select id="cliente-salvo"><option value="">Escolher…</option>${clientesSalvos.map((x, i) => `<option value="${i}">${esc([x.nome, x.documento].filter(Boolean).join(', '))}</option>`).join('')}</select></label>` : '')
         + radios('cliente.tipo', [['pf', 'Pessoa física'], ['pj', 'Empresa']])
         + campo('cliente.nome', pj ? 'Razão social' : 'Nome completo')
@@ -151,11 +159,11 @@
         + '<div class="botoes"><button type="button" data-acao="mais-item">Adicionar item</button><button type="button" data-acao="mais-subtitulo">Adicionar subtítulo</button><button type="button" data-acao="salvar-servico">Salvar para usar de novo</button></div>'),
       secao('Valor e pagamento', campo('valor', 'Valor total (R$)', { mascara: 'moeda', dica: '0,00', extra: 'inputmode="decimal"' })
         + '<p class="dica" id="extenso"></p>'
-        + c.parcelas.map((x, i) => `<div class="bloco"><div class="barra"><strong>${esc(Modelo.nomeParcela(x, i, n))}</strong>${botao('tirar-parcela', i, 'Remover')}</div><div class="grade">`
+        + c.parcelas.map((x, i) => `<div class="bloco"><div class="barra"><strong>${esc(Modelo.nomeParcela(x, i, n))}</strong><label class="marca"><input type="checkbox" data-k="parcelas.${i}.paga" ${x.paga ? 'checked' : ''}>Paga</label>${botao('tirar-parcela', i, 'Remover')}</div><div class="grade">`
           + campo(`parcelas.${i}.valor`, 'Valor (R$)', { col: 3, mascara: 'moeda', dica: '0,00', ir: `parcela.${i}`, extra: 'inputmode="decimal"' })
           + campo(`parcelas.${i}.nome`, 'Nome (opcional)', { col: 3, dica: Modelo.nomeParcela({ nome: '' }, i, n) })
           + campo(`parcelas.${i}.quando`, 'Quando será pago', { dica: 'na finalização da obra' }) + '</div></div>').join('')
-        + '<p class="dica" id="soma"></p>'
+        + '<p class="dica" id="soma"></p><p class="dica" id="falta"></p>'
         + '<div class="botoes"><button type="button" data-acao="mais-parcela">Adicionar parcela</button><button type="button" id="dividir" data-acao="dividir">Dividir igualmente</button></div>'),
       secao('Prazo de execução', campo('prazo.numero', 'Prazo', { col: 2, mascara: 'inteiro', dica: '45' }) + escolha('prazo.unidade', 'Contado em', UNIDADES, { col: 4 })),
       secao('Garantia', radios('garantia.tipo', [['lei', 'Somente a prevista em lei'], ['periodo', 'Por um período'], ['texto', 'Texto próprio']])
@@ -186,7 +194,10 @@
     soma.classList.toggle('erro', dif !== 0);
     soma.textContent = dif === 0 ? 'As parcelas fecham com o valor total.'
       : dif > 0 ? `Faltam R$ ${Util.moeda(dif)} para fechar o total.` : `As parcelas passam do total em R$ ${Util.moeda(-dif)}.`;
-    $('#dividir').disabled = !c.valor || !c.parcelas.length;
+    $('#dividir').disabled = !Modelo.podeDividir(c);
+    $('#dividir').textContent = c.parcelas.some((p) => p.paga) ? 'Dividir o que falta' : 'Dividir igualmente';
+    $('#falta').hidden = !c.valor;
+    $('#falta').textContent = Modelo.faltaReceber(c) ? `Falta receber R$ ${Util.moeda(Modelo.faltaReceber(c))}.` : 'Tudo recebido.';
   }
 
   const MASCARAS = {
@@ -371,7 +382,8 @@
     abrir: (b) => irEditor(achar(b)),
     duplicar(b) {
       const { id, alterado, data } = Modelo.novoContrato(dados.empresa);
-      const copia = { ...Modelo.copia(achar(b)), id, alterado, data };
+      const copia = { ...Modelo.copia(achar(b)), id, alterado, data, situacao: 'andamento' };
+      copia.parcelas.forEach((p) => { p.paga = false; });
       dados.contratos.push(copia);
       gravar();
       irEditor(copia);
@@ -394,12 +406,7 @@
     'mover-item': mudarLista((i, d) => trocar(c.servico.itens, i, d)),
     'mais-parcela': mudarLista(() => c.parcelas.push({ nome: '', valor: null, quando: '' }), () => `parcela.${c.parcelas.length - 1}`),
     'tirar-parcela': mudarLista((i) => c.parcelas.splice(i, 1)),
-    dividir: mudarLista(() => {
-      const n = c.parcelas.length;
-      const base = Math.floor(c.valor / n);
-      // Os centavos que sobram ficam na primeira parcela.
-      c.parcelas.forEach((p, i) => { p.valor = base + (i === 0 ? c.valor - base * n : 0); });
-    }),
+    dividir: mudarLista(() => Modelo.dividir(c)),
     'mais-extra': mudarLista(() => c.extras.push({ titulo: '', texto: '' }), () => `extra.${c.extras.length - 1}`),
     'tirar-extra': mudarLista((i) => c.extras.splice(i, 1)),
     'mover-extra': mudarLista((i, d) => trocar(c.extras, i, d)),
@@ -407,6 +414,16 @@
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-acao]');
     if (b) acoes[b.dataset.acao](b);
+  });
+  $('#lista').addEventListener('change', (ev) => {
+    const el = ev.target;
+    const { situacao, paga, i } = el.dataset;
+    const x = dados.contratos.find((y) => y.id === (situacao || paga));
+    if (situacao) x.situacao = el.value;
+    else x.parcelas[i].paga = el.checked;
+    if (!gravar()) perguntar('Não foi possível salvar', esc($('#situacao').textContent));
+    desenharLista();
+    $(situacao ? `[data-situacao="${situacao}"]` : `[data-paga="${paga}"][data-i="${i}"]`)?.focus();
   });
   $('#busca').addEventListener('input', desenharLista);
 

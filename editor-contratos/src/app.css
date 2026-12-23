@@ -28,9 +28,13 @@ main { display: flex; flex-direction: column; height: 100%; }
 .cliente header { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 18px; background: #f7f8f9; border-bottom: 1px solid var(--linha); }
 .cliente header > div { flex: 1; min-width: 0; }
 .cliente h2 { font-size: 17px; overflow-wrap: anywhere; }
-.linha-contrato { display: flex; align-items: center; gap: 4px; padding: 4px 10px 4px 4px; border-bottom: 1px solid var(--linha); }
+.linha-contrato { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 10px 4px 4px; border-bottom: 1px solid var(--linha); }
 .linha-contrato:last-child { border-bottom: 0; }
 .abrir { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 140px 110px; gap: 14px; align-items: center; min-height: 56px; border: 0; background: none; text-align: left; white-space: normal; }
+.controle { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 0 4px 10px 14px; font-size: 14px; }
+.controle select { width: auto; min-height: 32px; padding: 3px 8px; margin-left: 4px; }
+.falta { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bloco .barra .marca { font-size: 14px; }
 .abrir:hover { background: #f3f5f7; }
 .abrir small { display: block; color: var(--suave); font-size: 13.5px; }
 .abrir .num { text-align: right; font-variant-numeric: tabular-nums; }
