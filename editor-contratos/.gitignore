@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# Dados reais da empresa: embutidos no app ao gerar o .exe, nunca enviados ao repositório (público)
+empresa.local.json

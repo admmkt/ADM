@@ -1,0 +1,17 @@
+# Editor de Contratos
+
+App de desktop (Windows) para preencher o contrato de fornecimento e prestação de serviços e gerar o PDF.
+
+```bash
+npm install
+npm start      # abre o app
+npm test       # testes
+npm run dist   # gera dist/Editor-de-Contratos.exe
+```
+
+- `src/modelo.js`: texto do contrato, campos variáveis e conferência.
+- `src/paginas.js`: divisão em folhas A4 (a prévia e o PDF usam as mesmas folhas).
+- `empresa.local.json` (opcional, fora do repositório): dados da empresa que já vêm preenchidos no `.exe`.
+  Chaves: `nome`, `cnpj`, `telefone`, `email`, `endereco`, `bairro`, `cidade`, `uf`. Sem ele, o app pede os dados na primeira abertura.
+
+Os contratos ficam só no computador, em `%APPDATA%\editor-de-contratos\contratos.json`.

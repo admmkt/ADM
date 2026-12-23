@@ -1,0 +1,393 @@
+/* Interface: lista de contratos, formulário e prévia. */
+(async () => {
+  const $ = (s, raiz = document) => raiz.querySelector(s);
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+  const inicio = await window.api.carregar();
+  const dados = { empresa: null, servicos: [Modelo.copia(Modelo.GALPAO)], contratos: [], ...inicio.dados };
+  const primeiraVez = !dados.empresa;
+  dados.empresa = dados.empresa || { ...Modelo.EMPRESA_VAZIA, ...inicio.empresaPadrao };
+  let c = null; // contrato aberto
+
+  /* ---------- Gravação ---------- */
+  let pendente = null;
+  function gravar() {
+    clearTimeout(pendente);
+    pendente = null;
+    const erro = window.api.salvar(dados);
+    const s = $('#situacao');
+    s.classList.toggle('erro', !!erro);
+    s.textContent = erro ? `Não foi possível salvar: ${erro}` : 'Salvo';
+    return !erro;
+  }
+  function mudou() {
+    c.alterado = Date.now();
+    $('#situacao').textContent = 'Salvando…';
+    clearTimeout(pendente);
+    pendente = setTimeout(gravar, 500);
+    desenharPrevia();
+  }
+  window.addEventListener('beforeunload', () => { if (pendente) gravar(); });
+
+  /* ---------- Diálogos ---------- */
+  /* Mostra um diálogo e devolve o valor do botão escolhido ('' ao cancelar). */
+  function perguntar(titulo, html, botoes = [['ok', 'Entendi', 'principal']]) {
+    const d = $('#dlg');
+    $('h2', d).textContent = titulo;
+    $('.texto', d).innerHTML = html;
+    $('.acoes', d).innerHTML = botoes.map(([v, t, cl = '']) => `<button value="${v}" class="${cl}">${esc(t)}</button>`).join('');
+    d.returnValue = '';
+    d.showModal();
+    // Enter dentro de um campo confirma com o botão principal, não com o primeiro.
+    d.onkeydown = (ev) => {
+      if (ev.key !== 'Enter' || ev.target.tagName !== 'INPUT') return;
+      ev.preventDefault();
+      d.close(botoes.at(-1)[0]);
+    };
+    return new Promise((ok) => { d.onclose = () => ok(d.returnValue); });
+  }
+
+  /* ---------- Lista ---------- */
+  const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function desenharLista() {
+    const q = semAcento($('#busca').value.trim());
+    const achados = dados.contratos
+      .filter((x) => semAcento([x.cliente.nome, x.servico.nome, x.cliente.cidade, x.obra.cidade].join(' ')).includes(q))
+      .sort((a, b) => b.alterado - a.alterado);
+    $('#lista').innerHTML = achados.map((x) => `
+      <div class="linha-contrato">
+        <button class="abrir" data-acao="abrir" data-id="${x.id}">
+          <span><b>${esc(x.cliente.nome || 'Cliente sem nome')}</b><small>${esc([x.servico.nome, Modelo.cidadeUf(x.obra.mesmo ? x.cliente : x.obra)].filter(Boolean).join(', '))}</small></span>
+          <span class="num">${x.valor ? `R$ ${Util.moeda(x.valor)}` : 'Sem valor'}</span>
+          <span class="num">${x.data ? x.data.split('-').reverse().join('/') : ''}</span>
+        </button>
+        <button class="discreto" data-acao="duplicar" data-id="${x.id}">Duplicar</button>
+        <button class="discreto" data-acao="excluir" data-id="${x.id}">Excluir</button>
+      </div>`).join('') || `<p class="vazia">${q ? 'Nenhum contrato encontrado.' : 'Nenhum contrato ainda. Clique em “Novo contrato” para começar.'}</p>`;
+  }
+  function irLista() {
+    if (pendente) gravar();
+    c = null;
+    $('#tela-editor').hidden = true;
+    $('#tela-lista').hidden = false;
+    desenharLista();
+  }
+  function irEditor(contrato) {
+    c = contrato;
+    $('#tela-lista').hidden = true;
+    $('#tela-editor').hidden = false;
+    $('#situacao').textContent = '';
+    desenharForm();
+    $('#form').scrollTop = 0;
+    $('#previa').scrollTop = 0;
+    desenharPrevia(true);
+  }
+
+  /* ---------- Formulário ---------- */
+  const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+  const UNIDADES = ['dias', 'dias corridos', 'dias úteis', 'meses', 'anos'];
+  const ler = (o, k) => k.split('.').reduce((a, p) => a?.[p], o);
+  const por = (o, k, v) => {
+    const partes = k.split('.');
+    const ultimo = partes.pop();
+    (partes.length ? ler(o, partes.join('.')) : o)[ultimo] = v;
+  };
+
+  /* k: caminho do dado. mascara: formata ao digitar. ir: chave que a prévia usa para focar o campo. */
+  function campo(k, rotulo, { col = 6, mascara = '', dica = '', tipo = 'text', ir = k, area = false, origem = c, extra = '' } = {}) {
+    const v = ler(origem, k);
+    const valor = mascara === 'moeda' ? (v ? Util.moeda(v) : '') : v;
+    const comum = `data-k="${k}" data-campo="${ir}" data-mascara="${mascara}" placeholder="${esc(dica)}" ${extra}`;
+    const controle = area ? `<textarea ${comum}>${esc(valor)}</textarea>` : `<input type="${tipo}" value="${esc(valor)}" ${comum}>`;
+    return `<label class="campo c${col}"><span>${rotulo}</span>${controle}</label>`;
+  }
+  function escolha(k, rotulo, opcoes, { col = 6, origem = c } = {}) {
+    const v = ler(origem, k);
+    return `<label class="campo c${col}"><span>${rotulo}</span><select data-k="${k}">${opcoes.map((o) => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`;
+  }
+  const radios = (k, opcoes, ir = k) => `<div class="opcoes">${opcoes.map(([v, t]) => `<label class="marca"><input type="radio" name="${k}" value="${v}" data-k="${k}" data-campo="${ir}" data-redesenha ${ler(c, k) === v ? 'checked' : ''}>${t}</label>`).join('')}</div>`;
+  const camposEndereco = (k, origem = c, comCep = true) => {
+    const p = k ? `${k}.` : '';
+    return campo(`${p}endereco`, 'Rua e número', { dica: 'Rua das Flores, nº 100', origem })
+      + campo(`${p}bairro`, 'Bairro', { col: comCep ? 4 : 6, origem })
+      + (comCep ? campo(`${p}cep`, 'CEP', { col: 2, mascara: 'cep', dica: '00.000-000', origem }) : '')
+      + campo(`${p}cidade`, 'Cidade', { col: 4, origem })
+      + escolha(`${p}uf`, 'Estado', ['', ...UFS], { col: 2, origem });
+  };
+  const secao = (titulo, corpo) => `<fieldset><h2>${titulo}</h2><div class="grade">${corpo}</div></fieldset>`;
+  const botao = (acao, i, texto, extra = '') => `<button type="button" class="discreto" data-acao="${acao}" data-i="${i}" ${extra}>${texto}</button>`;
+  const mover = (acao, i, total) => `<button type="button" class="discreto icone" data-acao="${acao}" data-i="${i}" data-d="-1" aria-label="Subir" title="Subir" ${i === 0 ? 'disabled' : ''}>↑</button>`
+    + `<button type="button" class="discreto icone" data-acao="${acao}" data-i="${i}" data-d="1" aria-label="Descer" title="Descer" ${i === total - 1 ? 'disabled' : ''}>↓</button>`;
+
+  function desenharForm() {
+    const pj = c.cliente.tipo === 'pj';
+    const n = c.parcelas.length;
+    const topo = $('#form').scrollTop;
+    $('#form').innerHTML = [
+      secao('Cliente', radios('cliente.tipo', [['pf', 'Pessoa física'], ['pj', 'Empresa']])
+        + campo('cliente.nome', pj ? 'Razão social' : 'Nome completo')
+        + (pj ? campo('cliente.documento', 'CNPJ', { col: 3, mascara: 'cnpj', dica: '00.000.000/0000-00' }) + campo('cliente.representante', 'Representante (opcional)', { col: 3 })
+          : campo('cliente.documento', 'CPF', { col: 3, mascara: 'cpf', dica: '000.000.000-00' }) + campo('cliente.qualificacao', 'Nacionalidade, estado civil', { col: 3 }))
+        + camposEndereco('cliente')),
+      secao('Local da obra', `<label class="marca"><input type="checkbox" data-k="obra.mesmo" data-redesenha ${c.obra.mesmo ? 'checked' : ''}>Mesmo endereço do cliente</label>`
+        + (c.obra.mesmo ? '' : camposEndereco('obra'))),
+      secao('Serviço', `<label class="campo"><span>Usar um serviço salvo</span><select id="servico-salvo"><option value="">Escolher…</option>${dados.servicos.map((s, i) => `<option value="${i}">${esc(s.nome)}</option>`).join('')}</select></label>`
+        + campo('servico.nome', 'Tipo de serviço', { col: 3 })
+        + campo('servico.medidas', 'Medidas', { col: 3, dica: '27.000 x 11.800 mm' })
+        + '<p class="dica">As medidas entram na descrição onde estiver escrito {medidas}.</p>'
+        + c.servico.itens.map((x, i) => `<div class="bloco"><div class="barra"><strong>${x.tipo === 'titulo' ? 'Subtítulo' : `Item ${c.servico.itens.slice(0, i + 1).filter((y) => y.tipo === 'item').length}`}</strong>${mover('mover-item', i, c.servico.itens.length)}${botao('tirar-item', i, 'Remover')}</div>`
+          + `<textarea data-k="servico.itens.${i}.texto" data-campo="item.${i}" aria-label="Texto do item">${esc(x.texto)}</textarea></div>`).join('')
+        + '<div class="botoes"><button type="button" data-acao="mais-item">Adicionar item</button><button type="button" data-acao="mais-subtitulo">Adicionar subtítulo</button><button type="button" data-acao="salvar-servico">Salvar para usar de novo</button></div>'),
+      secao('Valor e pagamento', campo('valor', 'Valor total (R$)', { mascara: 'moeda', dica: '0,00', extra: 'inputmode="decimal"' })
+        + '<p class="dica" id="extenso"></p>'
+        + c.parcelas.map((x, i) => `<div class="bloco"><div class="barra"><strong>${esc(Modelo.nomeParcela(x, i, n))}</strong>${botao('tirar-parcela', i, 'Remover')}</div><div class="grade">`
+          + campo(`parcelas.${i}.valor`, 'Valor (R$)', { col: 3, mascara: 'moeda', dica: '0,00', ir: `parcela.${i}`, extra: 'inputmode="decimal"' })
+          + campo(`parcelas.${i}.nome`, 'Nome (opcional)', { col: 3, dica: Modelo.nomeParcela({ nome: '' }, i, n) })
+          + campo(`parcelas.${i}.quando`, 'Quando será pago', { dica: 'na finalização da obra' }) + '</div></div>').join('')
+        + '<p class="dica" id="soma"></p>'
+        + '<div class="botoes"><button type="button" data-acao="mais-parcela">Adicionar parcela</button><button type="button" id="dividir" data-acao="dividir">Dividir igualmente</button></div>'),
+      secao('Prazo de execução', campo('prazo.numero', 'Prazo', { col: 2, mascara: 'inteiro', dica: '45' }) + escolha('prazo.unidade', 'Contado em', UNIDADES, { col: 4 })),
+      secao('Garantia', radios('garantia.tipo', [['lei', 'Somente a prevista em lei'], ['periodo', 'Por um período'], ['texto', 'Texto próprio']])
+        + (c.garantia.tipo === 'periodo' ? campo('garantia.numero', 'Tempo', { col: 2, mascara: 'inteiro', dica: '12' }) + escolha('garantia.unidade', 'Contado em', UNIDADES, { col: 4 }) : '')
+        + (c.garantia.tipo === 'texto' ? campo('garantia.texto', 'Texto da garantia', { area: true }) : '')),
+      secao('Obrigações e outras cláusulas', campo('obrigacoes', 'Obrigações da contratada', { area: true })
+        + c.extras.map((x, i) => `<div class="bloco"><div class="barra"><strong>Cláusula adicional ${i + 1}</strong>${mover('mover-extra', i, c.extras.length)}${botao('tirar-extra', i, 'Remover')}</div><div class="grade">`
+          + campo(`extras.${i}.titulo`, 'Título', { dica: 'DA RESCISÃO', ir: `extra.${i}` }) + campo(`extras.${i}.texto`, 'Texto', { area: true }) + '</div></div>').join('')
+        + '<div class="botoes"><button type="button" data-acao="mais-extra">Adicionar cláusula</button></div>'),
+      secao('Foro, data e testemunhas', campo('foro', 'Comarca do foro', { col: 3, dica: Modelo.cidadeUf(c.empresa) || 'Cidade/UF' })
+        + campo('local', 'Cidade da assinatura', { col: 3, dica: Modelo.cidadeUf(c.empresa) || 'Cidade/UF' })
+        + campo('data', 'Data do contrato', { col: 3, tipo: 'date' })
+        + '<p class="dica">Testemunhas em branco saem com linha para preencher à mão.</p>'
+        + c.testemunhas.map((_, i) => campo(`testemunhas.${i}.nome`, `Testemunha ${i + 1} (opcional)`, { col: 4, ir: `testemunha.${i}` }) + campo(`testemunhas.${i}.cpf`, 'CPF', { col: 2, mascara: 'cpf' })).join('')),
+    ].join('');
+    $('#form').scrollTop = topo;
+    atualizarResumo();
+  }
+
+  /* Textos do formulário que dependem de outros campos. */
+  function atualizarResumo() {
+    $('#titulo-contrato').textContent = c.cliente.nome || 'Novo contrato';
+    $('#extenso').textContent = c.valor ? Util.reaisExtenso(c.valor) : '';
+    $('#extenso').hidden = !c.valor;
+    const dif = (c.valor || 0) - Modelo.somaParcelas(c);
+    const soma = $('#soma');
+    soma.hidden = !c.valor || !c.parcelas.length;
+    soma.classList.toggle('erro', dif !== 0);
+    soma.textContent = dif === 0 ? 'As parcelas fecham com o valor total.'
+      : dif > 0 ? `Faltam R$ ${Util.moeda(dif)} para fechar o total.` : `As parcelas passam do total em R$ ${Util.moeda(-dif)}.`;
+    $('#dividir').disabled = !c.valor || !c.parcelas.length;
+  }
+
+  const MASCARAS = {
+    cpf: Util.mascaraCpf,
+    cnpj: Util.mascaraCnpj,
+    cep: Util.mascaraCep,
+    inteiro: (t) => t.replace(/\D/g, '').slice(0, 4),
+  };
+  function lerCampo(el, ev) {
+    if (el.type === 'checkbox') return el.checked;
+    const m = el.dataset.mascara;
+    if (m === 'moeda') return Util.lerMoeda(el.value);
+    // Só reformata com o cursor no fim, para não atrapalhar correções no meio do número.
+    if (MASCARAS[m] && (el.selectionStart === el.value.length || ev.type === 'change')) {
+      const apagando = ev.inputType?.startsWith('delete');
+      if (!apagando) el.value = MASCARAS[m](el.value);
+    }
+    return el.value;
+  }
+
+  $('#form').addEventListener('input', (ev) => {
+    const el = ev.target;
+    if (!el.dataset.k) return;
+    por(c, el.dataset.k, lerCampo(el, ev));
+    if (el.dataset.redesenha !== undefined) {
+      // CPF e CNPJ têm formatos diferentes.
+      if (el.dataset.k === 'cliente.tipo') c.cliente.documento = '';
+      desenharForm();
+      const mesmo = [...document.querySelectorAll(`#form [data-k="${el.dataset.k}"]`)].find((x) => x.type === 'checkbox' || x.checked);
+      mesmo?.focus();
+    } else atualizarResumo();
+    mudou();
+  });
+  $('#form').addEventListener('change', async (ev) => {
+    const el = ev.target;
+    if (el.id === 'servico-salvo') { await usarServico(dados.servicos[el.value]); return; }
+    if (el.dataset.mascara === 'moeda') {
+      const v = ler(c, el.dataset.k);
+      el.value = v ? Util.moeda(v) : '';
+    } else if (MASCARAS[el.dataset.mascara]) {
+      por(c, el.dataset.k, lerCampo(el, ev));
+      mudou();
+    }
+  });
+  $('#form').addEventListener('submit', (ev) => ev.preventDefault());
+
+  /* ---------- Serviços salvos ---------- */
+  async function usarServico(s) {
+    if (!s) return;
+    const atual = JSON.stringify(c.servico.itens);
+    const intacto = !c.servico.itens.length || dados.servicos.some((x) => JSON.stringify(x.itens) === atual);
+    if (!intacto && !await perguntar('Trocar a descrição do serviço?', 'A descrição que você editou neste contrato será substituída.', [['', 'Cancelar'], ['ok', 'Trocar descrição', 'principal']])) {
+      $('#servico-salvo').value = '';
+      return;
+    }
+    c.servico.nome = s.nome;
+    c.servico.itens = Modelo.copia(s.itens);
+    desenharForm();
+    mudou();
+  }
+  async function salvarServico() {
+    const nome = c.servico.nome.trim();
+    if (!nome) { await perguntar('Falta o tipo de serviço', 'Preencha o campo “Tipo de serviço”. Ele será o nome do serviço salvo.'); return; }
+    const i = dados.servicos.findIndex((s) => semAcento(s.nome) === semAcento(nome));
+    if (i >= 0 && !await perguntar('Substituir o serviço salvo?', `Já existe um serviço chamado “${esc(nome)}”. Contratos já feitos não mudam.`, [['', 'Cancelar'], ['ok', 'Substituir', 'principal']])) return;
+    dados.servicos.splice(i >= 0 ? i : dados.servicos.length, i >= 0 ? 1 : 0, { nome, itens: Modelo.copia(c.servico.itens) });
+    desenharForm();
+    if (gravar()) $('#situacao').textContent = 'Serviço salvo';
+  }
+
+  /* ---------- Prévia ---------- */
+  let quadro = null;
+  function desenharPrevia(agora) {
+    cancelAnimationFrame(quadro);
+    const fazer = () => {
+      const folhas = Paginas.montar(Modelo.blocos(c), $('#medidor'));
+      $('#previa').replaceChildren(...folhas);
+      ajustarZoom();
+    };
+    if (agora === true) fazer(); else quadro = requestAnimationFrame(fazer);
+  }
+  function ajustarZoom() {
+    const largura = $('#previa').clientWidth - 48;
+    const zoom = Math.min(1.25, largura / 794);
+    for (const x of document.querySelectorAll('#previa .folha')) x.style.zoom = zoom;
+  }
+  window.addEventListener('resize', () => { if (c) ajustarZoom(); });
+
+  function irPara(chave) {
+    if (chave === 'empresa') { editarEmpresa(); return; }
+    const el = $(`#form [data-campo="${chave}"]:checked`) || $(`#form [data-campo="${chave}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center' });
+    el.focus();
+  }
+  $('#previa').addEventListener('click', (ev) => {
+    const alvo = ev.target.closest('[data-ir]');
+    if (alvo) irPara(alvo.dataset.ir);
+  });
+
+  /* ---------- Empresa ---------- */
+  async function editarEmpresa(aviso) {
+    const d = $('#dlg-empresa');
+    const origem = Modelo.copia(c ? c.empresa : dados.empresa);
+    $('#empresa-aviso').textContent = aviso || (c ? 'Vale para este contrato e para os próximos. Os outros contratos já feitos não mudam.' : 'Vale para os próximos contratos. Os já feitos não mudam.');
+    const o = { origem };
+    $('#empresa-campos').innerHTML = campo('nome', 'Nome da empresa', o)
+      + campo('cnpj', 'CNPJ', { col: 3, mascara: 'cnpj', ...o }) + campo('telefone', 'Telefone', { col: 3, ...o })
+      + campo('email', 'E-mail', o) + camposEndereco('', origem, false);
+    d.returnValue = '';
+    d.showModal();
+    await new Promise((ok) => { d.onclose = ok; });
+    if (d.returnValue !== 'ok') return;
+    for (const el of d.querySelectorAll('[data-k]')) origem[el.dataset.k] = el.value.trim();
+    dados.empresa = origem;
+    if (c) {
+      c.empresa = Modelo.copia(origem);
+      desenharForm();
+      mudou();
+    }
+    gravar();
+  }
+  $('#dlg-empresa').addEventListener('input', (ev) => { if (ev.target.dataset.mascara) lerCampo(ev.target, ev); });
+  $('#dlg-empresa').addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') { ev.preventDefault(); $('#dlg-empresa').close('ok'); }
+  });
+
+  /* ---------- Saída ---------- */
+  async function conferir(verbo) {
+    const faltas = Modelo.pendencias(c);
+    if (!faltas.length) return true;
+    const r = await perguntar('Confira antes de continuar', `<ul>${faltas.map((x) => `<li>${esc(x.texto)}</li>`).join('')}</ul>`,
+      [['mesmo', `${verbo} mesmo assim`], ['corrigir', 'Corrigir', 'principal']]);
+    if (r === 'corrigir') irPara(faltas[0].ir);
+    return r === 'mesmo';
+  }
+  async function gerarPdf() {
+    if (!await conferir('Gerar')) return;
+    desenharPrevia(true);
+    const r = await window.api.gerarPdf(Modelo.nomeArquivo(c));
+    if (r.erro) await perguntar('O PDF não foi gerado', esc(r.erro));
+    else if (r.caminho) $('#situacao').textContent = 'PDF gerado';
+  }
+  async function imprimir() {
+    if (!await conferir('Imprimir')) return;
+    desenharPrevia(true);
+    const r = await window.api.imprimir();
+    if (r.erro) await perguntar('Não foi possível imprimir', esc(r.erro));
+  }
+
+  /* ---------- Ações dos botões ---------- */
+  const trocar = (lista, i, d) => { [lista[i], lista[i + d]] = [lista[i + d], lista[i]]; };
+  const mudarLista = (fn, foco) => (b) => {
+    fn(Number(b.dataset.i), Number(b.dataset.d));
+    desenharForm();
+    mudou();
+    if (foco) irPara(foco());
+  };
+  const achar = (b) => dados.contratos.find((x) => x.id === b.dataset.id);
+  const acoes = {
+    novo() {
+      const novo = Modelo.novoContrato(dados.empresa);
+      const s = dados.servicos.find((x) => x.nome === novo.servico.nome);
+      if (s) novo.servico.itens = Modelo.copia(s.itens);
+      dados.contratos.push(novo);
+      gravar();
+      irEditor(novo);
+      irPara('cliente.nome');
+    },
+    abrir: (b) => irEditor(achar(b)),
+    duplicar(b) {
+      const { id, alterado, data } = Modelo.novoContrato(dados.empresa);
+      const copia = { ...Modelo.copia(achar(b)), id, alterado, data };
+      dados.contratos.push(copia);
+      gravar();
+      irEditor(copia);
+    },
+    async excluir(b) {
+      const x = achar(b);
+      if (!await perguntar('Excluir este contrato?', `${esc(x.cliente.nome || 'Cliente sem nome')}, ${esc(x.servico.nome)}. Não dá para desfazer. PDFs já gerados continuam no computador.`, [['', 'Cancelar'], ['ok', 'Excluir contrato', 'perigo']])) return;
+      dados.contratos = dados.contratos.filter((y) => y !== x);
+      if (!gravar()) await perguntar('Não foi possível salvar', esc($('#situacao').textContent));
+      desenharLista();
+    },
+    voltar: irLista,
+    empresa: () => editarEmpresa(),
+    pdf: gerarPdf,
+    imprimir,
+    'salvar-servico': salvarServico,
+    'mais-item': mudarLista(() => c.servico.itens.push({ tipo: 'item', texto: '' }), () => `item.${c.servico.itens.length - 1}`),
+    'mais-subtitulo': mudarLista(() => c.servico.itens.push({ tipo: 'titulo', texto: '' }), () => `item.${c.servico.itens.length - 1}`),
+    'tirar-item': mudarLista((i) => c.servico.itens.splice(i, 1)),
+    'mover-item': mudarLista((i, d) => trocar(c.servico.itens, i, d)),
+    'mais-parcela': mudarLista(() => c.parcelas.push({ nome: '', valor: null, quando: '' }), () => `parcela.${c.parcelas.length - 1}`),
+    'tirar-parcela': mudarLista((i) => c.parcelas.splice(i, 1)),
+    dividir: mudarLista(() => {
+      const n = c.parcelas.length;
+      const base = Math.floor(c.valor / n);
+      // Os centavos que sobram ficam na primeira parcela.
+      c.parcelas.forEach((p, i) => { p.valor = base + (i === 0 ? c.valor - base * n : 0); });
+    }),
+    'mais-extra': mudarLista(() => c.extras.push({ titulo: '', texto: '' }), () => `extra.${c.extras.length - 1}`),
+    'tirar-extra': mudarLista((i) => c.extras.splice(i, 1)),
+    'mover-extra': mudarLista((i, d) => trocar(c.extras, i, d)),
+  };
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-acao]');
+    if (b) acoes[b.dataset.acao](b);
+  });
+  $('#busca').addEventListener('input', desenharLista);
+
+  irLista();
+  if (inicio.aviso) await perguntar('Aviso sobre os contratos salvos', esc(inicio.aviso));
+  if (primeiraVez && !dados.empresa.nome) editarEmpresa('Preencha uma vez. Estes dados aparecem em todos os contratos.');
+})();

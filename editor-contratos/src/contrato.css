@@ -1,0 +1,29 @@
+/* Aparência do contrato (prévia, impressão e PDF). */
+.folha { position: relative; box-sizing: border-box; width: 210mm; height: 297mm; padding: 13mm 18mm 24mm; background: #fff; color: #111; font: 11.5pt/1.5 "Times New Roman", "Liberation Serif", serif; overflow: hidden; }
+.corpo { height: 100%; overflow: hidden; }
+.visto { position: absolute; left: 18mm; bottom: 17mm; width: 86mm; border-top: 1px solid #111; }
+.rodape { position: absolute; right: 18mm; bottom: 9mm; font-size: 9pt; color: #444; }
+.corpo > div { overflow-wrap: anywhere; }
+.b-cabecalho { text-align: center; font-size: 10pt; line-height: 1.55; color: #333; padding-bottom: 2.5mm; border-bottom: 2.5px solid #111; }
+.b-cabecalho .empresa { font-size: 15pt; font-weight: bold; color: #111; line-height: 1.4; }
+.b-titulo { text-align: center; font-weight: bold; padding: 2.5mm 0 3mm; }
+.b-h { font-weight: bold; font-size: 11pt; padding-top: 3mm; }
+.b-p { text-align: justify; padding-bottom: 1.8mm; }
+.b-li { position: relative; text-align: justify; padding: 0 0 .8mm 5mm; }
+.b-li:not(.continua)::before { content: ""; position: absolute; left: 1mm; top: .68em; width: 1.3mm; height: 1.3mm; border-radius: 50%; background: #111; }
+.b-sub { padding: 3mm 0 .8mm 5mm; }
+.cortado { text-align-last: justify; padding-bottom: 0; }
+.b-fecho { padding-top: 3mm; }
+.b-fecho p { margin: 0; text-align: justify; }
+.b-fecho .data { text-align: center; padding: 4mm 0 15mm; }
+.assinaturas { display: grid; grid-template-columns: 1fr 1fr; gap: 9mm 4mm; font-size: 10.5pt; line-height: 1.5; }
+.parte { border-top: 1px solid #111; padding-top: 1mm; }
+.testemunha > div { display: flex; gap: 1.5mm; }
+.linha { flex: 1; max-width: 58mm; border-bottom: 1px solid #111; margin-bottom: 1mm; }
+
+.vazio { padding-right: 5em; }
+
+@page { size: A4; margin: 0; }
+@media print {
+  .vazio { color: transparent !important; border-bottom: 1px solid #111; }
+}

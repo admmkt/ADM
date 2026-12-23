@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Editor de Contratos</title>
+<link rel="stylesheet" href="contrato.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<main id="tela-lista" hidden>
+  <header class="topo">
+    <h1>Contratos</h1>
+    <button data-acao="empresa">Dados da empresa</button>
+    <button class="principal" data-acao="novo">Novo contrato</button>
+  </header>
+  <div class="lista-area">
+    <input id="busca" type="search" placeholder="Buscar por cliente, serviço ou cidade" aria-label="Buscar contratos">
+    <div id="lista"></div>
+  </div>
+</main>
+
+<main id="tela-editor" hidden>
+  <header class="topo">
+    <button data-acao="voltar">← Contratos</button>
+    <h1 id="titulo-contrato"></h1>
+    <span id="situacao" role="status"></span>
+    <button data-acao="imprimir">Imprimir</button>
+    <button class="principal" data-acao="pdf">Gerar PDF</button>
+  </header>
+  <div class="colunas">
+    <form id="form" autocomplete="off"></form>
+    <div id="previa" aria-label="Prévia do contrato"></div>
+  </div>
+</main>
+
+<div id="medidor" aria-hidden="true"></div>
+
+<dialog id="dlg-empresa">
+  <form method="dialog">
+    <h2>Dados da empresa</h2>
+    <p class="dica" id="empresa-aviso"></p>
+    <div id="empresa-campos" class="grade"></div>
+    <div class="acoes"><button value="" formnovalidate>Cancelar</button><button class="principal" value="ok">Salvar dados</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg">
+  <form method="dialog">
+    <h2></h2>
+    <div class="texto"></div>
+    <div class="acoes"></div>
+  </form>
+</dialog>
+
+<script src="util.js"></script>
+<script src="modelo.js"></script>
+<script src="paginas.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

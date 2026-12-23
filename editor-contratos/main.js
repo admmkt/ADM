@@ -1,0 +1,120 @@
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
+const path = require('node:path');
+const fs = require('node:fs');
+
+const arquivo = () => path.join(app.getPath('userData'), 'contratos.json');
+let janela;
+
+function lerJson(caminho) {
+  try {
+    return JSON.parse(fs.readFileSync(caminho, 'utf8'));
+  } catch (e) {
+    if (e.code !== 'ENOENT') console.error(`Falha ao ler ${caminho}:`, e.message);
+    return null;
+  }
+}
+
+function carregar() {
+  const principal = arquivo();
+  let dados = lerJson(principal);
+  let aviso = null;
+  if (!dados) {
+    // Arquivo ilegível: preserva uma cópia antes que o próximo salvamento o substitua.
+    if (fs.existsSync(principal)) {
+      const copia = `${principal}.danificado-${Date.now()}`;
+      fs.copyFileSync(principal, copia);
+      aviso = `O arquivo de contratos estava danificado. Uma cópia foi guardada em:\n${copia}`;
+    }
+    dados = lerJson(`${principal}.bak`);
+    if (dados) aviso = `${aviso || 'O arquivo de contratos não foi encontrado.'}\n\nOs contratos foram recuperados da última cópia de segurança.`;
+  }
+  // Cópia de segurança a cada abertura, só quando o conteúdo é válido.
+  if (dados && !aviso) fs.copyFileSync(principal, `${principal}.bak`);
+  return { dados, aviso, empresaPadrao: lerJson(path.join(__dirname, 'empresa.local.json')) };
+}
+
+function salvar(dados) {
+  const destino = arquivo();
+  const temporario = `${destino}.tmp`;
+  fs.mkdirSync(path.dirname(destino), { recursive: true });
+  fs.writeFileSync(temporario, JSON.stringify(dados, null, 2));
+  fs.renameSync(temporario, destino);
+}
+
+// Síncrono para que a última alteração seja gravada mesmo ao fechar a janela.
+ipcMain.on('salvar', (ev, dados) => {
+  try {
+    salvar(dados);
+    ev.returnValue = null;
+  } catch (e) {
+    ev.returnValue = e.message;
+  }
+});
+
+ipcMain.handle('carregar', () => carregar());
+
+ipcMain.handle('gerar-pdf', async (_ev, nome) => {
+  const { canceled, filePath } = await dialog.showSaveDialog(janela, {
+    title: 'Salvar contrato em PDF',
+    defaultPath: path.join(app.getPath('documents'), nome),
+    filters: [{ name: 'PDF', extensions: ['pdf'] }],
+  });
+  if (canceled || !filePath) return { cancelado: true };
+  try {
+    const pdf = await janela.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true });
+    fs.writeFileSync(filePath, pdf);
+  } catch (e) {
+    const aberto = e.code === 'EBUSY' || e.code === 'EPERM';
+    return { erro: aberto ? 'O arquivo está aberto em outro programa. Feche-o e tente de novo.' : e.message };
+  }
+  shell.openPath(filePath);
+  return { caminho: filePath };
+});
+
+ipcMain.handle('imprimir', () => new Promise((ok) => {
+  janela.webContents.print({ pageSize: 'A4', margins: { marginType: 'none' } }, (feito, motivo) => {
+    ok(feito || /cancel/i.test(motivo) ? {} : { erro: motivo });
+  });
+}));
+
+function abrir() {
+  janela = new BrowserWindow({
+    width: 1360,
+    height: 860,
+    minWidth: 980,
+    minHeight: 620,
+    show: false,
+    backgroundColor: '#e9ecef',
+    webPreferences: { preload: path.join(__dirname, 'preload.js') },
+  });
+  janela.once('ready-to-show', () => { janela.maximize(); janela.show(); });
+  janela.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  janela.webContents.on('will-navigate', (ev) => ev.preventDefault());
+  // Botão direito: recortar, copiar e colar nos campos.
+  janela.webContents.on('context-menu', (_ev, p) => {
+    if (!p.isEditable && !p.selectionText) return;
+    Menu.buildFromTemplate([
+      { label: 'Recortar', role: 'cut', enabled: p.isEditable },
+      { label: 'Copiar', role: 'copy' },
+      { label: 'Colar', role: 'paste', enabled: p.isEditable },
+      { label: 'Selecionar tudo', role: 'selectAll' },
+    ]).popup();
+  });
+  janela.loadFile(path.join(__dirname, 'src', 'index.html'));
+}
+
+// Duas janelas gravando o mesmo arquivo perderiam contratos.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!janela) return;
+    if (janela.isMinimized()) janela.restore();
+    janela.focus();
+  });
+  app.whenReady().then(() => {
+    Menu.setApplicationMenu(null);
+    abrir();
+  });
+  app.on('window-all-closed', () => app.quit());
+}

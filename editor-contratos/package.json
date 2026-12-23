@@ -1,0 +1,40 @@
+{
+  "name": "editor-de-contratos",
+  "productName": "Editor de Contratos",
+  "version": "1.0.0",
+  "description": "Editor de contratos de fornecimento e prestação de serviços",
+  "author": "ADM Digital",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "build": {
+    "appId": "br.adm.editordecontratos",
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "empresa.local.json"
+    ],
+    "electronLanguages": [
+      "pt-BR",
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "icon": "build/icon.png"
+    },
+    "portable": {
+      "artifactName": "Editor-de-Contratos.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}
