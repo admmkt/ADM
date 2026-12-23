@@ -2,3 +2,5 @@ node_modules/
 dist/
 # Dados reais da empresa: embutidos no app ao gerar o .exe, nunca enviados ao repositório (público)
 empresa.local.json
+# Fonte própria da Pires Softwares, com direitos reservados. Sem ela, o app usa a Chakra Petch.
+src/fontes/PiresTrilha-Bold.woff2

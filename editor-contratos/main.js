@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, net, safeStorage, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, net, safeStorage, clipboard, nativeTheme } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const IA = require('./ia.js');
@@ -189,7 +189,7 @@ function abrir() {
     minWidth: 980,
     minHeight: 620,
     show: false,
-    backgroundColor: '#e9ecef',
+    backgroundColor: '#0b0906',
     webPreferences: { preload: path.join(__dirname, 'preload.js') },
   });
   janela.once('ready-to-show', () => { janela.maximize(); janela.show(); });
@@ -218,6 +218,7 @@ if (!app.requestSingleInstanceLock()) {
     janela.focus();
   });
   app.whenReady().then(() => {
+    nativeTheme.themeSource = 'dark'; // barra de título escura, como o app
     Menu.setApplicationMenu(null);
     abrir();
   });

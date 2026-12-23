@@ -2,22 +2,31 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'">
 <title>Editor de Contratos</title>
 <link rel="stylesheet" href="contrato.css">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 
+<svg hidden aria-hidden="true"><symbol id="chip" viewBox="0 0 100 100">
+  <path d="M30 4V12M30 88V96M4 30H12M88 30H96M50 4V12M50 88V96M4 50H12M88 50H96M70 4V12M70 88V96M4 70H12M88 70H96" fill="none" stroke="#7A4B00" stroke-width="4" stroke-linecap="round"/>
+  <rect x="12" y="12" width="76" height="76" rx="8" fill="none" stroke="#7A4B00" stroke-width="4"/>
+  <g transform="translate(13 12) scale(.72)"><path d="M34 86V18H60L72 30V42L60 54H34" fill="none" stroke="#FFB000" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="86" r="8" fill="#FFB000"/></g>
+  <rect x="62" y="64" width="8" height="10" fill="#FFB000"/>
+</symbol></svg>
+
 <main id="tela-lista" hidden>
-  <header class="topo">
-    <h1>Contratos</h1>
-    <button data-acao="fazer-copia">Fazer cópia de segurança</button>
-    <button data-acao="restaurar-copia">Restaurar cópia</button>
-    <button data-acao="empresa">Dados da empresa</button>
+  <aside class="lateral">
+    <div class="marca-pires"><svg aria-hidden="true"><use href="#chip"/></svg><div><b>PIRES</b><span>softwares_</span></div></div>
+    <p class="produto">Editor de Contratos</p>
     <button class="principal" data-acao="novo">Novo contrato</button>
-  </header>
+    <button data-acao="empresa">Dados da empresa</button>
+    <button class="base" data-acao="fazer-copia">Fazer cópia de segurança</button>
+    <button data-acao="restaurar-copia">Restaurar cópia</button>
+  </aside>
   <div class="lista-area">
+    <div class="lista-topo"><h1>Contratos</h1><dl class="totais" id="totais"></dl></div>
     <input id="busca" type="search" placeholder="Buscar por cliente, CPF, serviço ou cidade" aria-label="Buscar contratos">
     <div id="lista"></div>
   </div>
@@ -25,6 +34,7 @@
 
 <main id="tela-editor" hidden>
   <header class="topo">
+    <svg aria-hidden="true"><use href="#chip"/></svg>
     <button data-acao="voltar">← Contratos</button>
     <h1 id="titulo-contrato"></h1>
     <span id="situacao" role="status"></span>
@@ -32,6 +42,7 @@
     <button class="principal" data-acao="pdf">Gerar PDF</button>
   </header>
   <div class="colunas">
+    <nav id="secoes" aria-label="Partes do contrato"></nav>
     <form id="form" autocomplete="off"></form>
     <div id="previa" aria-label="Prévia do contrato"></div>
   </div>

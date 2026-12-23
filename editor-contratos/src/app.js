@@ -53,16 +53,21 @@
 
   /* ---------- Lista ---------- */
   const { semAcento } = Modelo;
-  const seletorSituacao = (x, extra) => `<select ${extra}>${[['andamento', 'Em andamento'], ['concluido', 'Concluído']].map(([v, t]) => `<option value="${v}" ${x.situacao === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  const seletorSituacao = (x, extra) => `<select class="${x.situacao}" ${extra}>${[['andamento', 'Em andamento'], ['concluido', 'Concluído']].map(([v, t]) => `<option value="${v}" ${x.situacao === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   function desenharLista() {
     const q = semAcento($('#busca').value);
     const grupos = Modelo.porCliente(dados.contratos).filter((g) => semAcento(g.contratos
       .flatMap((x) => [x.cliente.nome, x.cliente.documento, x.servico.nome, x.cliente.cidade, x.obra.cidade]).join(' ')).includes(q));
+    const abertos = dados.contratos.filter((x) => x.situacao !== 'concluido').length;
+    const falta = dados.contratos.reduce((s, x) => s + (x.valor ? Modelo.faltaReceber(x) : 0), 0);
+    $('#totais').hidden = !dados.contratos.length;
+    $('#totais').innerHTML = [['Em andamento', abertos], ['Concluídos', dados.contratos.length - abertos], ['Falta receber', `R$ ${Util.moeda(falta)}`]]
+      .map(([t, v], i) => `<div class="${i === 2 ? 'destaque' : ''}"><dt>${t}</dt><dd>${v}</dd></div>`).join('');
     $('#lista').innerHTML = grupos.map((g) => `
       <section class="cliente">
         <header>
           <div><h2>${esc(g.cliente.nome || 'Cliente sem nome')}</h2>
-            <p class="dica">${[esc(g.cliente.documento), g.contratos.length === 1 ? '1 contrato' : `${g.contratos.length} contratos`, `total de R$ ${Util.moeda(g.total)}`, g.falta ? `<b>falta receber R$ ${Util.moeda(g.falta)}</b>` : g.total ? 'tudo recebido' : ''].filter(Boolean).join(' · ')}</p></div>
+            <p class="dica">${[esc(g.cliente.documento), g.contratos.length === 1 ? '1 contrato' : `${g.contratos.length} contratos`, `total de R$ ${Util.moeda(g.total)}`, g.falta ? `<b>falta receber R$ ${Util.moeda(g.falta)}</b>` : g.total ? '<span class="recebido">tudo recebido</span>' : ''].filter(Boolean).join('&ensp;·&ensp;')}</p></div>
           <button data-acao="novo-do-cliente" data-id="${g.contratos[0].id}">Novo contrato deste cliente</button>
         </header>
         ${g.contratos.map((x) => `<div class="linha-contrato">
@@ -77,7 +82,7 @@
           <div class="controle">
             <label>Situação ${seletorSituacao(x, `data-situacao="${x.id}"`)}</label>
             ${x.parcelas.map((p, i) => (p.valor ? `<label class="marca"><input type="checkbox" data-paga="${x.id}" data-i="${i}" ${p.paga ? 'checked' : ''}>${esc(Modelo.nomeParcela(p, i, x.parcelas.length))} R$ ${Util.moeda(p.valor)}</label>` : '')).join('')}
-            ${x.valor ? `<span class="falta">${Modelo.faltaReceber(x) ? `Falta receber R$ ${Util.moeda(Modelo.faltaReceber(x))}` : 'Tudo recebido'}</span>` : ''}
+            ${x.valor ? `<span class="falta ${Modelo.faltaReceber(x) ? '' : 'ok'}">${Modelo.faltaReceber(x) ? `Falta receber R$ ${Util.moeda(Modelo.faltaReceber(x))}` : 'Tudo recebido'}</span>` : ''}
           </div>
         </div>`).join('')}
       </section>`).join('') || `<p class="vazia">${q ? 'Nenhum contrato encontrado.' : 'Nenhum contrato ainda. Clique em “Novo contrato” para começar.'}</p>`;
@@ -184,12 +189,39 @@
         + '<p class="dica">Testemunhas em branco saem com linha para preencher à mão.</p>'
         + c.testemunhas.map((_, i) => campo(`testemunhas.${i}.nome`, `Testemunha ${i + 1} (opcional)`, { col: 4, ir: `testemunha.${i}` }) + campo(`testemunhas.${i}.cpf`, 'CPF', { col: 2, mascara: 'cpf' })).join('')),
     ].join('');
+    $('#secoes').innerHTML = [...document.querySelectorAll('#form fieldset > h2')].map((h, i) => `<button type="button" data-acao="ir-secao" data-i="${i}">${h.textContent}</button>`).join('') + '<p class="legenda"><i></i>Falta preencher</p>';
     $('#form').scrollTop = topo;
     atualizarResumo();
+    marcarSecao();
   }
+
+  /* Atalhos das seções: destaca a que está na tela e marca as que têm algo por preencher. */
+  function marcarSecao() {
+    const form = $('#form');
+    const partes = [...form.querySelectorAll('fieldset')];
+    const limite = form.getBoundingClientRect().top + 80;
+    let atual = Math.max(0, partes.findLastIndex((p) => p.getBoundingClientRect().top <= limite));
+    if (form.scrollTop && form.scrollTop + form.clientHeight >= form.scrollHeight - 4) atual = partes.length - 1;
+    document.querySelectorAll('#secoes button').forEach((b, i) => {
+      b.classList.toggle('atual', i === atual);
+      if (i === atual) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
+  }
+  function marcarFaltas() {
+    const faltam = new Set(Modelo.pendencias(c).map((p) => $(`#form [data-campo="${p.ir}"]`)?.closest('fieldset')));
+    const partes = [...document.querySelectorAll('#form fieldset')];
+    document.querySelectorAll('#secoes button').forEach((b, i) => {
+      const falta = faltam.has(partes[i]);
+      if (falta === !!$('i', b)) return;
+      if (falta) b.insertAdjacentHTML('beforeend', '<i role="img" aria-label="falta preencher"></i>'); else $('i', b).remove();
+    });
+    $('#secoes .legenda').hidden = !document.querySelector('#secoes button i');
+  }
+  $('#form').addEventListener('scroll', marcarSecao);
 
   /* Textos do formulário que dependem de outros campos. */
   function atualizarResumo() {
+    marcarFaltas();
     $('#titulo-contrato').textContent = c.cliente.nome || 'Novo contrato';
     $('#extenso').textContent = c.valor ? Util.reaisExtenso(c.valor) : '';
     $('#extenso').hidden = !c.valor;
@@ -202,6 +234,7 @@
     $('#dividir').disabled = !Modelo.podeDividir(c);
     $('#dividir').textContent = c.parcelas.some((p) => p.paga) ? 'Dividir o que falta' : 'Dividir igualmente';
     $('#falta').hidden = !c.valor;
+    $('#falta').classList.toggle('recebido', !Modelo.faltaReceber(c));
     $('#falta').textContent = Modelo.faltaReceber(c) ? `Falta receber R$ ${Util.moeda(Modelo.faltaReceber(c))}.` : 'Tudo recebido.';
   }
 
@@ -618,6 +651,11 @@
       desenharLista();
     },
     voltar: irLista,
+    'ir-secao'(b) {
+      const parte = document.querySelectorAll('#form fieldset')[b.dataset.i];
+      parte.scrollIntoView();
+      $('input:not([type=radio]), select, textarea', parte)?.focus({ preventScroll: true });
+    },
     empresa: () => editarEmpresa(),
     pdf: gerarPdf,
     'colar-descricao': colarDescricao,
