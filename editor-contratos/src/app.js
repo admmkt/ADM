@@ -642,6 +642,7 @@
   }
   async function gerarPdf() {
     if (!await conferir('Gerar')) return;
+    if (pendente) gravar(); // senão o salvamento atrasado apaga o aviso “PDF gerado”
     desenharPrevia(true);
     const r = await window.api.gerarPdf(Modelo.nomeArquivo(c));
     if (r.erro) await perguntar('O PDF não foi gerado', esc(r.erro));
