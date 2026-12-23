@@ -57,15 +57,21 @@ ipcMain.handle('carregar', () => carregar());
 ipcMain.handle('buscar-cep', async (_ev, cep) => {
   const d = String(cep).replace(/\D/g, '');
   if (d.length !== 8) return { erro: 'nao-encontrado' };
-  try {
-    const r = await net.fetch(`https://viacep.com.br/ws/${d}/json/`, { signal: AbortSignal.timeout(8000) });
-    if (!r.ok) return { erro: 'sem-resposta' };
-    const j = await r.json();
-    if (j.erro || !j.localidade) return { erro: 'nao-encontrado' };
-    return { rua: j.logradouro || '', bairro: j.bairro || '', cidade: j.localidade, uf: j.uf || '' };
-  } catch {
-    return { erro: 'sem-resposta' };
+  // A conexão pode cair no meio: tenta até três vezes antes de desistir.
+  for (let tentativa = 1; tentativa <= 3; tentativa++) {
+    try {
+      const r = await net.fetch(`https://viacep.com.br/ws/${d}/json/`, { signal: AbortSignal.timeout(5000) });
+      if (r.ok) {
+        const j = await r.json();
+        if (j.erro || !j.localidade) return { erro: 'nao-encontrado' };
+        return { rua: j.logradouro || '', bairro: j.bairro || '', cidade: j.localidade, uf: j.uf || '' };
+      }
+    } catch (e) {
+      console.error(`Busca de CEP, tentativa ${tentativa}:`, e.message);
+    }
+    if (tentativa < 3) await new Promise((ok) => { setTimeout(ok, 600 * tentativa); });
   }
+  return { erro: 'sem-resposta' };
 });
 
 ipcMain.handle('gerar-pdf', async (_ev, nome) => {
