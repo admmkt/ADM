@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   carregar: () => ipcRenderer.invoke('carregar'),
   salvar: (dados) => ipcRenderer.sendSync('salvar', dados),
+  tema: (tema) => ipcRenderer.send('tema', tema),
   fazerCopia: (dados, nome) => ipcRenderer.invoke('fazer-copia', dados, nome),
   abrirCopia: () => ipcRenderer.invoke('abrir-copia'),
   guardarAtuais: (dados) => ipcRenderer.invoke('guardar-atuais', dados),

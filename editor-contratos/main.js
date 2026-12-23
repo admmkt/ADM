@@ -57,6 +57,13 @@ ipcMain.on('salvar', (ev, dados) => {
 
 ipcMain.handle('carregar', () => carregar());
 
+// A barra de título do Windows acompanha a cor do app.
+function aplicarTema(tema) {
+  nativeTheme.themeSource = tema === 'branco' ? 'light' : 'dark';
+  janela?.setBackgroundColor(tema === 'branco' ? '#f4f2ee' : '#0b0906');
+}
+ipcMain.on('tema', (_ev, tema) => aplicarTema(tema));
+
 ipcMain.handle('fazer-copia', async (_ev, dados, nome) => {
   const { canceled, filePath } = await dialog.showSaveDialog(janela, {
     title: 'Salvar cópia de segurança',
@@ -218,9 +225,9 @@ if (!app.requestSingleInstanceLock()) {
     janela.focus();
   });
   app.whenReady().then(() => {
-    nativeTheme.themeSource = 'dark'; // barra de título escura, como o app
     Menu.setApplicationMenu(null);
     abrir();
+    aplicarTema(lerJson(arquivo())?.tema);
   });
   app.on('window-all-closed', () => app.quit());
 }

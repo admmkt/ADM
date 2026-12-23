@@ -4,7 +4,8 @@
   const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
   const inicio = await window.api.carregar();
-  const dados = { empresa: null, servicos: [Modelo.copia(Modelo.GALPAO)], contratos: [], tom: 3, ...inicio.dados };
+  const dados = { empresa: null, servicos: [Modelo.copia(Modelo.GALPAO)], contratos: [], tom: 3, tema: 'preto', ...inicio.dados };
+  aplicarTema();
   dados.contratos = dados.contratos.map(Modelo.completar);
   const primeiraVez = !dados.empresa;
   dados.empresa = dados.empresa || { ...Modelo.EMPRESA_VAZIA, ...inicio.empresaPadrao };
@@ -12,6 +13,13 @@
   let temChave = inicio.temChave; // chave da IA guardada neste computador
   let originalCopiado = ''; // descrição enviada pelo caminho gratuito, para comparar as medidas na volta
   let clientesSalvos = []; // clientes dos outros contratos
+
+  /* ---------- Cor do app ---------- */
+  function aplicarTema() {
+    document.documentElement.dataset.tema = dados.tema;
+    for (const b of document.querySelectorAll('.tema button')) b.setAttribute('aria-pressed', b.dataset.tema === dados.tema);
+    window.api.tema(dados.tema);
+  }
 
   /* ---------- Gravação ---------- */
   let pendente = null;
@@ -312,6 +320,7 @@
     if (antes.cep === cep && !pedido) return;
     preenchidos.set(o, { ...antes, cep });
     avisar('Buscando o endereço…');
+    const noInicio = { ...o };
     const r = await window.api.buscarCep(cep);
     // Enquanto buscava, a pessoa pode ter trocado de contrato, de cliente ou de CEP.
     if (c !== contrato || c[k] !== o || o.cep !== cep) return;
@@ -322,13 +331,14 @@
     }
     const novo = { endereco: r.rua && `${r.rua}, nº `, bairro: r.bairro };
     // Rua e bairro digitados à mão ficam; só troca o que está vazio ou veio da busca anterior.
-    const livre = (campo) => !o[campo].trim() || (antes[campo] && o[campo].startsWith(antes[campo].trim()));
-    const mantidos = ['endereco', 'bairro'].filter((x) => !livre(x) && novo[x] && !semAcento(o[x]).startsWith(semAcento(x === 'endereco' ? r.rua : r.bairro)));
+    // O campo em que a pessoa está digitando agora também fica.
+    const digitando = (campo) => document.activeElement.dataset.k === `${k}.${campo}`;
+    const livre = (campo) => !digitando(campo) && (!o[campo].trim() || (antes[campo] && o[campo].startsWith(antes[campo].trim())));
+    const mantidos = ['endereco', 'bairro'].filter((x) => !livre(x) && o[x].trim() && novo[x] && !semAcento(o[x]).startsWith(semAcento(x === 'endereco' ? r.rua : r.bairro)));
     for (const x of ['endereco', 'bairro']) if (livre(x)) o[x] = novo[x];
-    o.cidade = r.cidade;
-    o.uf = r.uf;
+    for (const x of ['cidade', 'uf']) if (!digitando(x) && o[x] === noInicio[x]) o[x] = r[x];
     preenchidos.set(o, { cep, ...novo });
-    for (const x of ['endereco', 'bairro', 'cidade', 'uf']) $(`#form [data-k="${k}.${x}"]`).value = o[x];
+    for (const x of ['endereco', 'bairro', 'cidade', 'uf']) if (!digitando(x)) $(`#form [data-k="${k}.${x}"]`).value = o[x];
     avisar(mantidos.length ? `Confira: pelo CEP é ${[r.rua, r.bairro].filter(Boolean).join(', ')}.`
       : r.rua ? 'Endereço preenchido. Complete com o número.' : 'Este CEP só informa a cidade. Digite a rua e o bairro.', mantidos.length);
     if (document.activeElement.dataset.k === `${k}.cep` || document.activeElement.dataset.kEndereco === k) {
@@ -651,6 +661,11 @@
       desenharLista();
     },
     voltar: irLista,
+    tema(b) {
+      dados.tema = b.dataset.tema;
+      aplicarTema();
+      gravar();
+    },
     'ir-secao'(b) {
       const parte = document.querySelectorAll('#form fieldset')[b.dataset.i];
       parte.scrollIntoView();
