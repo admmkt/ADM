@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, net } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 
@@ -52,6 +52,21 @@ ipcMain.on('salvar', (ev, dados) => {
 });
 
 ipcMain.handle('carregar', () => carregar());
+
+// Só o CEP é enviado ao ViaCEP.
+ipcMain.handle('buscar-cep', async (_ev, cep) => {
+  const d = String(cep).replace(/\D/g, '');
+  if (d.length !== 8) return { erro: 'nao-encontrado' };
+  try {
+    const r = await net.fetch(`https://viacep.com.br/ws/${d}/json/`, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return { erro: 'sem-resposta' };
+    const j = await r.json();
+    if (j.erro || !j.localidade) return { erro: 'nao-encontrado' };
+    return { rua: j.logradouro || '', bairro: j.bairro || '', cidade: j.localidade, uf: j.uf || '' };
+  } catch {
+    return { erro: 'sem-resposta' };
+  }
+});
 
 ipcMain.handle('gerar-pdf', async (_ev, nome) => {
   const { canceled, filePath } = await dialog.showSaveDialog(janela, {

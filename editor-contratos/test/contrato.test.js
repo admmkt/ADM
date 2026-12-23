@@ -102,3 +102,19 @@ test('parcelas pagas, valor a receber e divisão do restante', () => {
   assert.ok(!M.podeDividir(c));
   assert.ok(!texto(c).includes('Paga'));
 });
+
+test('endereço vindo do CEP sem número vira pendência', () => {
+  const c = preenchido();
+  c.cliente.endereco = 'Rua B, nº ';
+  assert.deepEqual(M.pendencias(c).map((p) => p.texto), ['Número no endereço do cliente']);
+});
+
+test('complemento aparece no contrato só quando preenchido', () => {
+  const c = preenchido();
+  assert.ok(texto(c).includes('Rua B, 2, Contagem/MG'));
+  c.cliente.complemento = 'Apto 101';
+  c.obra = { mesmo: false, endereco: 'Rua C, 3', complemento: 'Fundos', bairro: 'Sul', cidade: 'Betim', uf: 'MG', cep: '' };
+  const t = texto(c);
+  assert.ok(t.includes('Rua B, 2, Apto 101, Contagem/MG'));
+  assert.ok(t.includes('Rua C, 3, Fundos, Bairro Sul, Betim/MG'));
+});

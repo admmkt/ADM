@@ -29,8 +29,8 @@ const Modelo = (() => {
       alterado: Date.now(),
       situacao: 'andamento',
       empresa: { ...EMPRESA_VAZIA, ...empresa },
-      cliente: { tipo: 'pf', nome: '', qualificacao: 'brasileiro(a)', documento: '', representante: '', endereco: '', bairro: '', cidade: '', uf: 'MG', cep: '' },
-      obra: { mesmo: true, endereco: '', bairro: '', cidade: '', uf: 'MG', cep: '' },
+      cliente: { tipo: 'pf', nome: '', qualificacao: 'brasileiro(a)', documento: '', representante: '', endereco: '', complemento: '', bairro: '', cidade: '', uf: 'MG', cep: '' },
+      obra: { mesmo: true, endereco: '', complemento: '', bairro: '', cidade: '', uf: 'MG', cep: '' },
       servico: { nome: GALPAO.nome, medidas: '', itens: copia(GALPAO.itens) },
       valor: null,
       parcelas: [
@@ -81,6 +81,7 @@ const Modelo = (() => {
 
   function endereco(k, o) {
     const partes = [f(`${k}.endereco`, o.endereco, 'rua e número')];
+    if (o.complemento.trim()) partes.push(f(`${k}.complemento`, o.complemento));
     if (o.bairro) partes.push(`Bairro ${f(`${k}.bairro`, o.bairro)}`);
     partes.push(f(`${k}.cidade`, cidadeUf(o), 'cidade'));
     if (o.cep) partes.push(`CEP ${f(`${k}.cep`, o.cep)}`);
@@ -180,6 +181,9 @@ const Modelo = (() => {
     return b;
   }
 
+  // A busca por CEP preenche "Rua X, nº " e deixa o número para a pessoa completar.
+  const semNumero = (o) => /,\s*nº\s*$/.test(o.endereco);
+
   /* Lista o que falta ou não confere: [{ ir, texto }]. */
   function pendencias(c) {
     const r = [];
@@ -190,9 +194,11 @@ const Modelo = (() => {
     if (!c.cliente.documento) exige('cliente.documento', false, pj ? 'CNPJ do cliente' : 'CPF do cliente');
     else exige('cliente.documento', (pj ? U.cnpjValido : U.cpfValido)(c.cliente.documento), `${pj ? 'CNPJ' : 'CPF'} do cliente não é válido, confira os números`);
     exige('cliente.endereco', c.cliente.endereco.trim(), 'Endereço do cliente');
+    exige('cliente.endereco', !semNumero(c.cliente), 'Número no endereço do cliente');
     exige('cliente.cidade', c.cliente.cidade.trim(), 'Cidade do cliente');
     if (!c.obra.mesmo) {
       exige('obra.endereco', c.obra.endereco.trim(), 'Endereço da obra');
+      exige('obra.endereco', !semNumero(c.obra), 'Número no endereço da obra');
       exige('obra.cidade', c.obra.cidade.trim(), 'Cidade da obra');
     }
     exige('servico.nome', c.servico.nome.trim(), 'Tipo de serviço');

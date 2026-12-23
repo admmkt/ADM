@@ -5,7 +5,12 @@
 
   const inicio = await window.api.carregar();
   const dados = { empresa: null, servicos: [Modelo.copia(Modelo.GALPAO)], contratos: [], ...inicio.dados };
-  for (const x of dados.contratos) x.situacao ||= 'andamento'; // contratos da versão 1.1 ou anterior
+  // Campos que não existiam nas versões anteriores.
+  for (const x of dados.contratos) {
+    x.situacao ||= 'andamento';
+    x.cliente.complemento ??= '';
+    x.obra.complemento ??= '';
+  }
   const primeiraVez = !dados.empresa;
   dados.empresa = dados.empresa || { ...Modelo.EMPRESA_VAZIA, ...inicio.empresaPadrao };
   let c = null; // contrato aberto
@@ -125,9 +130,11 @@
   const radios = (k, opcoes, ir = k) => `<div class="opcoes">${opcoes.map(([v, t]) => `<label class="marca"><input type="radio" name="${k}" value="${v}" data-k="${k}" data-campo="${ir}" data-redesenha ${ler(c, k) === v ? 'checked' : ''}>${t}</label>`).join('')}</div>`;
   const camposEndereco = (k, origem = c, comCep = true) => {
     const p = k ? `${k}.` : '';
-    return campo(`${p}endereco`, 'Rua e número', { dica: 'Rua das Flores, nº 100', origem })
-      + campo(`${p}bairro`, 'Bairro', { col: comCep ? 4 : 6, origem })
-      + (comCep ? campo(`${p}cep`, 'CEP', { col: 2, mascara: 'cep', dica: '00.000-000', origem }) : '')
+    return (comCep ? campo(`${p}cep`, 'CEP', { col: 2, mascara: 'cep', dica: '00.000-000', origem, extra: 'inputmode="numeric"' })
+      + `<p class="dica aviso-cep c4" data-cep="${k}" role="status">Digite o CEP para preencher o endereço.</p>` : '')
+      + campo(`${p}endereco`, 'Rua e número', { dica: 'Rua das Flores, nº 100', origem })
+      + (comCep ? campo(`${p}complemento`, 'Complemento (opcional)', { col: 3, dica: 'Apto 101, Bloco B', origem }) : '')
+      + campo(`${p}bairro`, 'Bairro', { col: comCep ? 3 : 6, origem })
       + campo(`${p}cidade`, 'Cidade', { col: 4, origem })
       + escolha(`${p}uf`, 'Estado', ['', ...UFS], { col: 2, origem });
   };
@@ -230,6 +237,7 @@
       mesmo?.focus();
     } else atualizarResumo();
     mudou();
+    if (el.dataset.mascara === 'cep') buscarCep(el.dataset.k.split('.')[0]);
   });
   $('#form').addEventListener('change', async (ev) => {
     const el = ev.target;
@@ -250,6 +258,47 @@
     }
   });
   $('#form').addEventListener('submit', (ev) => ev.preventDefault());
+
+  /* ---------- Busca por CEP ---------- */
+  const preenchidos = new WeakMap(); // endereço -> { cep, endereco, bairro } postos pela última busca
+  async function buscarCep(k) {
+    const contrato = c;
+    const o = c[k];
+    const cep = o.cep;
+    const antes = preenchidos.get(o) || {};
+    if (cep.replace(/\D/g, '').length !== 8 || antes.cep === cep) return;
+    preenchidos.set(o, { ...antes, cep });
+    const avisar = (t, erro) => {
+      const el = $(`#form [data-cep="${k}"]`);
+      if (el) { el.textContent = t; el.classList.toggle('erro', !!erro); }
+    };
+    avisar('Buscando o endereço…');
+    const r = await window.api.buscarCep(cep);
+    // Enquanto buscava, a pessoa pode ter trocado de contrato, de cliente ou de CEP.
+    if (c !== contrato || c[k] !== o || o.cep !== cep) return;
+    if (r.erro) {
+      preenchidos.set(o, { ...antes, cep: '' });
+      avisar(r.erro === 'nao-encontrado' ? 'CEP não encontrado. Confira ou digite o endereço.' : 'Não foi possível buscar agora. Digite o endereço.', true);
+      return;
+    }
+    const novo = { endereco: r.rua && `${r.rua}, nº `, bairro: r.bairro };
+    // Rua e bairro digitados à mão ficam; só troca o que está vazio ou veio da busca anterior.
+    const livre = (campo) => !o[campo].trim() || (antes[campo] && o[campo].startsWith(antes[campo].trim()));
+    const mantidos = ['endereco', 'bairro'].filter((x) => !livre(x) && novo[x] && !semAcento(o[x]).startsWith(semAcento(x === 'endereco' ? r.rua : r.bairro)));
+    for (const x of ['endereco', 'bairro']) if (livre(x)) o[x] = novo[x];
+    o.cidade = r.cidade;
+    o.uf = r.uf;
+    preenchidos.set(o, { cep, ...novo });
+    for (const x of ['endereco', 'bairro', 'cidade', 'uf']) $(`#form [data-k="${k}.${x}"]`).value = o[x];
+    avisar(mantidos.length ? `Confira: pelo CEP é ${[r.rua, r.bairro].filter(Boolean).join(', ')}.`
+      : r.rua ? 'Endereço preenchido. Complete com o número.' : 'Este CEP só informa a cidade. Digite a rua e o bairro.', mantidos.length);
+    if (document.activeElement.dataset.k === `${k}.cep`) {
+      const rua = $(`#form [data-k="${k}.endereco"]`);
+      rua.focus();
+      rua.setSelectionRange(rua.value.length, rua.value.length);
+    }
+    mudou();
+  }
 
   /* ---------- Serviços salvos ---------- */
   async function usarServico(s) {
