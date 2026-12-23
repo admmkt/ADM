@@ -7,16 +7,29 @@ const path = require('path');
 const http = require('http');
 const https = require('https');
 const crypto = require('crypto');
+const sea = require('node:sea');
 const selfsigned = require('selfsigned');
 const qrcode = require('qrcode-terminal');
 
 const PHONE_PORT = Number(process.env.PORTA_CELULAR) || 8443;
 const OBS_PORT = Number(process.env.PORTA_OBS) || 8088;
-const DATA = path.join(__dirname, '.dados');
+const EXE = sea.isSea(); // rodando como .exe, com as páginas embutidas
+const DATA = process.env.CAMERA_OBS_DADOS || (EXE
+  ? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), '.local', 'share'), 'CameraOBS')
+  : path.join(__dirname, '.dados'));
 const PUBLIC = path.join(__dirname, 'public');
 const POLL_MS = 20000;
 const DEAD_MS = 8000; // tempo sem nenhuma consulta até considerar desconectado
 const MAX_BODY = 256 * 1024;
+
+// No .exe a janela fecharia na hora; espera o Enter para dar tempo de ler o erro.
+function fatal(text) {
+  console.log(`\n${text}`);
+  if (!EXE || !process.stdin.isTTY) process.exit(1);
+  console.log('\nPressione Enter para fechar.');
+  process.stdin.once('data', () => process.exit(1));
+}
+process.on('uncaughtException', (e) => fatal(`Erro inesperado: ${e.stack || e}`));
 
 // ---------- rede e certificado ----------
 function lanIPs() {
@@ -156,7 +169,7 @@ function json(res, code, data) {
 }
 function page(res, file) {
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
-  fs.createReadStream(path.join(PUBLIC, file)).pipe(res);
+  res.end(EXE ? sea.getAsset(file, 'utf8') : fs.readFileSync(path.join(PUBLIC, file)));
 }
 function sameToken(a, b) {
   const h = (s) => crypto.createHash('sha256').update(String(s)).digest();
@@ -191,10 +204,9 @@ const obsServer = http.createServer(
 
 for (const s of [phoneServer, obsServer]) {
   s.on('error', (e) => {
-    console.error(e.code === 'EADDRINUSE'
+    fatal(e.code === 'EADDRINUSE'
       ? `A porta ${e.port} já está em uso. O programa já está aberto em outra janela?`
       : e.message);
-    process.exit(1);
   });
 }
 obsServer.listen(OBS_PORT, '127.0.0.1', () => phoneServer.listen(PHONE_PORT, '0.0.0.0', () => {
