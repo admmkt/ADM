@@ -219,3 +219,11 @@ test('contratos salvos antes da entrada separada continuam com o mesmo texto', (
   M.quantasParcelas(c, 3);
   assert.deepEqual(c.parcelas.map((_, i) => M.nomeParcela(c, i)), ['Entrada', '1ª parcela', '2ª parcela', '3ª parcela']);
 });
+
+test('parcela sem data termina no valor, sem lacuna nem pendência', () => {
+  const c = preenchido();
+  c.parcelas.forEach((p) => { p.quando = ' '; });
+  assert.deepEqual(M.pendencias(c), []);
+  assert.ok(!M.blocos(c).some((b) => b.html.includes('vazio')));
+  assert.match(texto(c), /Entrada: R\$ 30\.000,00 \(trinta mil reais\);\n1ª parcela: R\$ 28\.000,00 \(vinte e oito mil reais\);\n2ª parcela: R\$ 28\.000,00 \(vinte e oito mil reais\)\./);
+});

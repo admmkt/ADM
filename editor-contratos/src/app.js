@@ -158,7 +158,7 @@
   function desenharParcelas() {
     $('#parcelas').innerHTML = c.parcelas.map((x, i) => (x.entrada ? '' : `<div class="bloco"><div class="barra"><strong>${esc(Modelo.nomeParcela(c, i))}</strong>${caixaPaga(i)}${botao('tirar-parcela', i, 'Remover')}</div><div class="grade">`
       + campo(`parcelas.${i}.valor`, 'Valor (R$)', { col: 2, mascara: 'moeda', dica: '0,00', ir: `parcela.${i}`, extra: 'inputmode="decimal"' })
-      + campo(`parcelas.${i}.quando`, 'Quando será pago', { col: 4, area: true, dica: 'na finalização da obra' })
+      + campo(`parcelas.${i}.quando`, 'Quando será pago (opcional)', { col: 4, area: true, dica: 'na finalização da obra' })
       + (c.parcelamento === 'personalizadas' ? campo(`parcelas.${i}.nome`, 'Nome (opcional)', { dica: Modelo.nomeParcela(c, i) }) : '') + '</div></div>')).join('');
     $('#quantas').value = Modelo.semEntrada(c).length;
   }
@@ -197,7 +197,7 @@
         + `<label class="marca"><input type="checkbox" id="com-entrada" ${Modelo.entrada(c) ? 'checked' : ''}>Com entrada</label>`
         + (Modelo.entrada(c) ? `<div class="bloco"><div class="barra"><strong>${esc(Modelo.nomeParcela(c, 0))}</strong>${caixaPaga(0)}</div><div class="grade">`
           + campo('parcelas.0.valor', 'Valor (R$)', { col: 2, mascara: 'moeda', dica: '0,00', ir: 'parcela.0', extra: 'inputmode="decimal"' })
-          + campo('parcelas.0.quando', 'Quando será pago', { col: 4, area: true, dica: 'no ato da assinatura' }) + '</div></div>' : '')
+          + campo('parcelas.0.quando', 'Quando será pago (opcional)', { col: 4, area: true, dica: 'no ato da assinatura' }) + '</div></div>' : '')
         + '<p class="dica" id="restante"></p>'
         + `<label class="campo c2"><span>Nº de parcelas</span><input type="number" id="quantas" min="0" max="60" step="1" value="${Modelo.semEntrada(c).length}"></label>`
         + `<label class="campo c4"><span>Vencimento da 1ª parcela (opcional)</span><input type="date" id="vencimento" value="${esc(c.vencimento)}"></label>`

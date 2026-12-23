@@ -254,7 +254,7 @@ const Modelo = (() => {
     if (c.parcelas.length) {
       p('O pagamento será realizado da seguinte forma:');
       li(`O valor total dos serviços é de ${valorExtenso('valor', c.valor)}, a ser pago da seguinte forma:`);
-      c.parcelas.forEach((x, i) => li(`${f(`parcela.${i}`, nomeParcela(c, i))}: ${valorExtenso(`parcela.${i}`, x.valor)}, ${f(`parcela.${i}`, x.quando, 'quando será pago')}${i === c.parcelas.length - 1 ? '.' : ';'}`));
+      c.parcelas.forEach((x, i) => li(`${f(`parcela.${i}`, nomeParcela(c, i))}: ${valorExtenso(`parcela.${i}`, x.valor)}${x.quando.trim() ? `, ${f(`parcela.${i}`, x.quando)}` : ''}${i === c.parcelas.length - 1 ? '.' : ';'}`));
     }
 
     clausula('DO PRAZO');
@@ -315,7 +315,7 @@ const Modelo = (() => {
     exige('servico.nome', c.servico.itens.some((i) => i.texto.trim()), 'Descrição do serviço');
     if (usaMedidas(c)) exige('servico.medidas', c.servico.medidas.trim(), 'Medidas da obra');
     exige('valor', c.valor, 'Valor total');
-    c.parcelas.forEach((p, i) => exige(`parcela.${i}`, p.valor && p.quando.trim(), `${nomeParcela(c, i)}: valor ou momento do pagamento`));
+    c.parcelas.forEach((p, i) => exige(`parcela.${i}`, p.valor, `${nomeParcela(c, i)}: valor`));
     if (c.valor && c.parcelas.length && c.parcelas.every((p) => p.valor)) {
       const dif = c.valor - somaParcelas(c);
       exige(`parcela.${c.parcelas.length - 1}`, !dif, dif > 0 ? `Faltam R$ ${U.moeda(dif)} nas parcelas para fechar o total` : `As parcelas passam do total em R$ ${U.moeda(-dif)}`);
