@@ -141,18 +141,18 @@ ipcMain.handle('guardar-chave', (_ev, chave) => {
   }
 });
 
-ipcMain.handle('aprimorar', (_ev, itens) => {
+ipcMain.handle('aprimorar', (_ev, itens, tom) => {
   let chave;
   try {
     chave = safeStorage.decryptString(fs.readFileSync(arquivoChave()));
   } catch {
     return { erro: 'Não foi possível ler a chave guardada. Informe a chave de novo.', chave: true };
   }
-  return IA.aprimorar(chave, itens);
+  return IA.aprimorar(chave, itens, tom);
 });
 
-ipcMain.handle('copiar-pedido', (_ev, itens) => {
-  clipboard.writeText(IA.pedido(itens));
+ipcMain.handle('copiar-pedido', (_ev, itens, tom) => {
+  clipboard.writeText(IA.pedido(itens, tom));
   shell.openExternal('https://claude.ai/new');
 });
 

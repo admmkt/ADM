@@ -4,7 +4,7 @@
   const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
   const inicio = await window.api.carregar();
-  const dados = { empresa: null, servicos: [Modelo.copia(Modelo.GALPAO)], contratos: [], ...inicio.dados };
+  const dados = { empresa: null, servicos: [Modelo.copia(Modelo.GALPAO)], contratos: [], tom: 3, ...inicio.dados };
   dados.contratos = dados.contratos.map(Modelo.completar);
   const primeiraVez = !dados.empresa;
   dados.empresa = dados.empresa || { ...Modelo.EMPRESA_VAZIA, ...inicio.empresaPadrao };
@@ -323,7 +323,7 @@
     irPara(`item.${i + partes.length - 1}`);
   });
   async function colarDescricao() {
-    const espera = perguntar('Colar descrição completa', '<label class="campo"><span>Cole o texto. Cada parágrafo vira um item.</span><textarea id="colado" rows="7"></textarea></label><div id="colado-aviso"></div><ol id="colado-itens"></ol>',
+    const espera = perguntar('Colar descrição completa', '<label class="campo"><span>Cole o texto. Cada parágrafo vira um item.</span><textarea id="colado" rows="7"></textarea></label><label class="marca"><input id="colado-aprimorar" type="checkbox" checked>Aprimorar a escrita em seguida</label><div id="colado-aviso"></div><ol id="colado-itens"></ol>',
       [['', 'Cancelar'], ['somar', 'Adicionar ao que já existe'], ['trocar', 'Substituir a descrição', 'principal']]);
     const area = $('#colado');
     const mostrar = () => {
@@ -332,6 +332,8 @@
       $('#colado-aviso').innerHTML = originalCopiado && itens.length ? avisoNumeros(originalCopiado, itens.join('\n')) : '';
       for (const b of document.querySelectorAll('#dlg .acoes button:not([value=""])')) b.disabled = !itens.length;
     };
+    // Voltando do Claude, o texto já vem pronto.
+    $('#colado-aprimorar').checked = !originalCopiado;
     area.oninput = mostrar;
     mostrar();
     area.focus();
@@ -339,9 +341,11 @@
     if (!r) return;
     originalCopiado = '';
     const itens = comoItens(Modelo.separarItens(area.value));
+    const emSeguida = $('#colado-aprimorar').checked;
     c.servico.itens = r === 'trocar' ? itens : [...c.servico.itens, ...itens];
     desenharForm();
     mudou();
+    if (emSeguida) await aprimorar();
   }
 
   /* ---------- Aprimorar escrita ---------- */
@@ -355,50 +359,91 @@
   const listaDe = (itens) => itens.map((i) => (i.tipo === 'titulo' ? `<p><b>${esc(i.texto)}</b></p>` : `<p>${esc(i.texto)}</p>`)).join('');
 
   /* Pede a chave ou oferece o caminho gratuito. Devolve true quando há chave para usar. */
-  async function configurarIa(itens, erro) {
-    const r = await perguntar('Aprimorar escrita', `${erro ? `<p class="dica erro">${esc(erro)}</p>` : ''}<h3>Sem custo</h3><p>O app copia sua descrição com as instruções e abre o Claude no navegador. Cole lá, copie a resposta e use “Colar descrição completa” aqui.</p><h3>Automático</h3><p>O texto volta pronto dentro do app. Precisa de uma chave da API do Claude, que é paga por uso e separada da assinatura do claude.ai. <button type="button" class="discreto" data-acao="pagina-chave">Criar chave</button></p><label class="campo"><span>Chave da API</span><input id="chave-ia" type="password" autocomplete="off" placeholder="sk-ant-…"></label><p class="dica">Só a descrição do serviço é enviada, sem os dados do cliente. A chave fica guardada neste computador.</p>`,
+  async function configurarIa(itens, erro, tom = dados.tom) {
+    const r = await perguntar('Melhorar com IA', `${erro ? `<p class="dica erro">${esc(erro)}</p>` : ''}<h3>Sem custo</h3><p>O app copia sua descrição com as instruções e abre o Claude no navegador. Cole lá, copie a resposta e use “Colar descrição completa” aqui.</p><h3>Automático</h3><p>O texto volta pronto dentro do app. Precisa de uma chave da API do Claude, que é paga por uso e separada da assinatura do claude.ai. <button type="button" class="discreto" data-acao="pagina-chave">Criar chave</button></p><label class="campo"><span>Chave da API</span><input id="chave-ia" type="password" autocomplete="off" placeholder="sk-ant-…"></label><p class="dica">Só a descrição do serviço é enviada, sem os dados do cliente. A chave fica guardada neste computador.</p>`,
       [['', 'Cancelar'], ...(temChave ? [['remover', 'Remover chave']] : []), ['copiar', 'Copiar e abrir o Claude'], ['chave', 'Usar chave', 'principal']]);
     const chave = $('#chave-ia').value.trim();
     $('#chave-ia').value = '';
     if (r === 'copiar') {
       originalCopiado = textoDe(itens);
-      await window.api.copiarPedido(itens);
+      await window.api.copiarPedido(itens, tom);
     } else if (r === 'remover') {
       await window.api.guardarChave('');
       temChave = false;
     } else if (r === 'chave') {
-      if (!chave) return configurarIa(itens, 'Cole a chave da API para usar o modo automático.');
+      if (!chave) return configurarIa(itens, 'Cole a chave da API para usar o modo automático.', tom);
       const g = await window.api.guardarChave(chave);
-      if (g.erro) return configurarIa(itens, g.erro);
+      if (g.erro) return configurarIa(itens, g.erro, tom);
       temChave = true;
       return true;
     }
     return false;
   }
+  const comparacao = (antes, r) => `${avisoNumeros(textoDe(antes), textoDe(r.itens))}${r.observacoes.length ? `<div class="observacoes"><b>Confira:</b><ul>${r.observacoes.map((o) => `<li>${esc(o)}</li>`).join('')}</ul></div>` : ''}<div class="comparar"><section><h3>Original</h3>${listaDe(antes)}</section><section><h3>Aprimorado</h3>${listaDe(r.itens)}</section></div>`;
+  const iguais = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  /* Guarda o texto de antes: ao mudar o tom depois, o ponto de partida é sempre o que a pessoa escreveu. */
+  function aplicarAprimorado(antes, depois) {
+    c.servico.itens = Modelo.copia(depois);
+    c.servico.rascunho = { antes, depois: Modelo.copia(depois) };
+    desenharForm();
+    mudou();
+  }
+
   async function aprimorar() {
     const contrato = c;
-    const itens = Modelo.copia(c.servico.itens.filter((i) => i.texto.trim()));
+    const ras = c.servico.rascunho;
+    const jaAprimorado = !!ras && iguais(ras.depois, c.servico.itens);
+    const itens = Modelo.copia(jaAprimorado ? ras.antes : c.servico.itens.filter((i) => i.texto.trim()));
     if (!itens.length) { await perguntar('Não há descrição para aprimorar', 'Escreva ou cole a descrição do serviço primeiro.'); return; }
-    if (!temChave && !await configurarIa(itens)) return;
+    let tom = dados.tom;
+    let r;
+    $('#dlg').classList.add('largo');
+    const espera = perguntar('Aprimorar escrita', `<div class="tom"><label for="tom">Tom do texto: <b id="tom-nome"></b></label><input id="tom" type="range" min="1" max="5" step="1" value="${tom}" list="tons"><datalist id="tons">${[1, 2, 3, 4, 5].map((n) => `<option value="${n}"></option>`).join('')}</datalist><div class="tom-pontas"><span>Mais formal</span><span>Neutro</span><span>Mais informal</span></div></div><div id="aprimorado"></div>`,
+      [['', 'Cancelar'], ...(jaAprimorado ? [['voltar', 'Voltar ao original']] : []), ['ia', 'Melhorar com IA'], ['ok', 'Usar texto aprimorado', 'principal']]);
+    const mostrar = () => {
+      tom = Number($('#tom').value);
+      $('#tom-nome').textContent = Redator.TONS[tom - 1];
+      $('#tom').setAttribute('aria-valuetext', Redator.TONS[tom - 1]);
+      r = Redator.aprimorar(itens, tom);
+      $('#aprimorado').innerHTML = comparacao(itens, r);
+    };
+    $('#tom').oninput = mostrar;
+    mostrar();
+    $('#tom').focus();
+    const escolha = await espera;
+    $('#dlg').classList.remove('largo');
+    if (!escolha || c !== contrato) return;
+    if (escolha === 'voltar') {
+      c.servico.itens = itens;
+      delete c.servico.rascunho;
+      desenharForm();
+      mudou();
+      return;
+    }
+    dados.tom = tom;
+    if (escolha === 'ok') aplicarAprimorado(itens, r.itens);
+    else await aprimorarComIa(itens, tom);
+  }
+
+  async function aprimorarComIa(itens, tom) {
+    const contrato = c;
+    if (!temChave && !await configurarIa(itens, '', tom)) return;
     let r;
     for (;;) {
       const espera = perguntar('Aprimorando a escrita…', 'Isso pode levar até um minuto.', [['', 'Cancelar']]);
-      r = await Promise.race([espera.then(() => null), window.api.aprimorar(itens)]);
+      r = await Promise.race([espera.then(() => null), window.api.aprimorar(itens, tom)]);
       if (!r) return;
       $('#dlg').close();
       await espera;
       if (!r.chave) break;
-      if (!await configurarIa(itens, r.erro)) return;
+      if (!await configurarIa(itens, r.erro, tom)) return;
     }
     if (r.erro) { await perguntar('O texto não foi aprimorado', esc(r.erro)); return; }
     $('#dlg').classList.add('largo');
-    const usar = await perguntar('Confira o texto aprimorado', `${avisoNumeros(textoDe(itens), textoDe(r.itens))}${r.observacoes.length ? `<div class="observacoes"><b>A IA pede para conferir:</b><ul>${r.observacoes.map((o) => `<li>${esc(o)}</li>`).join('')}</ul></div>` : ''}<div class="comparar"><section><h3>Original</h3>${listaDe(itens)}</section><section><h3>Aprimorado</h3>${listaDe(r.itens)}</section></div>`,
-      [['', 'Manter original'], ['ok', 'Usar texto aprimorado', 'principal']]);
+    const usar = await perguntar('Confira o texto da IA', comparacao(itens, r), [['', 'Manter como estava'], ['ok', 'Usar texto da IA', 'principal']]);
     $('#dlg').classList.remove('largo');
-    if (!usar || c !== contrato) return;
-    c.servico.itens = r.itens;
-    desenharForm();
-    mudou();
+    if (usar && c === contrato) aplicarAprimorado(itens, r.itens);
   }
 
   /* ---------- Serviços salvos ---------- */

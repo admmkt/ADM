@@ -3,7 +3,7 @@ const Anthropic = require('@anthropic-ai/sdk');
 
 const MODELO = 'claude-opus-5-6';
 
-const REGRAS = `Você revisa descrições de serviço para contratos de uma serralheria brasileira (coberturas, galpões, toldos, portões, estruturas metálicas). Quem escreve é o prestador, de forma rápida e informal. Reescreva em português formal, claro e técnico, pronto para o contrato.
+const REGRAS = `Você revisa descrições de serviço para contratos de uma serralheria brasileira (coberturas, galpões, toldos, portões, estruturas metálicas). Quem escreve é o prestador, de forma rápida e informal. Reescreva em português correto, claro e técnico, no tom pedido.
 
 O texto tem valor de contrato, então o conteúdo não pode mudar:
 - Mantenha todas as medidas, quantidades, espessuras, materiais, marcas, cores e acabamentos do original, com os mesmos valores.
@@ -25,7 +25,7 @@ Com 4 bengalas cada, com 600mm, para chumbar no chão.
 Cobertura com telhas forro/ thermo-acústica com pintura eletrostática amadeirado.
 Pintura das estruturas será marrom tabaco, esmalte sintético suvinil.
 
-Exemplo de resultado:
+Exemplo de resultado (tom formal):
 Execução de cobertura para 1 vaga de garagem.
 Fornecimento e instalação de testeiras em chapa galvanizada com espessura de 1,5 mm, em todo o perímetro da vaga, nas dimensões de 5.000 x 2.500 mm. Perfil da testeira com dobras de 20 x 70 x 300 x 130 x 100 x 30 mm.
 Colunas de sustentação em tubo quadrado de 80 x 80 mm, com parede de 2,0 mm de espessura.
@@ -58,16 +58,24 @@ const FORMATO = {
   },
 };
 
+const TONS = [
+  'mais formal: linguagem jurídica e impessoal, em frases completas com "A CONTRATADA" como sujeito',
+  'formal: linguagem técnica de contrato, como no exemplo',
+  'neutro: técnico e direto, sem formalidade nem gíria',
+  'informal: linguagem simples do dia a dia, com "vamos fazer", sem perder a precisão',
+  'mais informal: como uma conversa com o cliente, com "a gente vai fazer", sem gírias e com a gramática correta',
+];
+
 const comoTexto = (itens) => itens.map((i) => (i.tipo === 'titulo' ? `[subtítulo] ${i.texto}` : i.texto)).join('\n\n');
 
 /* Pedido para colar no claude.ai, sem precisar de chave. */
-const pedido = (itens) => `${REGRAS}\n\nResponda somente com o texto final, sem comentários nem marcadores, com uma linha em branco entre os itens. Se houver dúvidas, faça antes de escrever o resultado.\n\nDescrição para reescrever:\n\n${itens.map((i) => i.texto).join('\n\n')}`;
+const pedido = (itens, tom) => `${REGRAS}\n\nTom: ${TONS[tom - 1]}.\n\nResponda somente com o texto final, sem comentários nem marcadores, com uma linha em branco entre os itens. Se houver dúvidas, faça antes de escrever o resultado.\n\nDescrição para reescrever:\n\n${itens.map((i) => i.texto).join('\n\n')}`;
 
 const valida = (r) => r && Array.isArray(r.itens) && r.itens.length > 0 && Array.isArray(r.observacoes)
   && r.itens.every((i) => ['item', 'titulo'].includes(i.tipo) && typeof i.texto === 'string' && i.texto.trim())
   && r.observacoes.every((o) => typeof o === 'string');
 
-async function aprimorar(chave, itens) {
+async function aprimorar(chave, itens, tom) {
   const cliente = new Anthropic({ apiKey: chave, authToken: null, timeout: 90_000, maxRetries: 1 });
   try {
     const r = await cliente.beta.messages.create({
@@ -77,7 +85,7 @@ async function aprimorar(chave, itens) {
       output_config: { effort: 'medium', format: FORMATO },
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      messages: [{ role: 'user', content: `Reescreva esta descrição:\n\n${comoTexto(itens)}` }],
+      messages: [{ role: 'user', content: `Tom: ${TONS[tom - 1]}.\n\nReescreva esta descrição:\n\n${comoTexto(itens)}` }],
     });
     if (r.stop_reason !== 'end_turn') return { erro: 'A IA não conseguiu concluir o texto. Tente de novo.' };
     const saida = JSON.parse(r.content.filter((b) => b.type === 'text').map((b) => b.text).join(''));

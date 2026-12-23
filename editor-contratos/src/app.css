@@ -83,6 +83,12 @@ dialog.largo { width: 940px; }
 .observacoes { margin-top: 10px; }
 .comparar { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-height: 46vh; overflow-y: auto; margin-top: 10px; font-size: 14px; }
 .comparar p { margin-bottom: 8px; }
+.tom { margin: 10px 0 14px; max-width: 460px; }
+.tom input { padding: 0; min-height: 28px; border: 0; background: none; accent-color: var(--aco); }
+.tom-pontas { display: grid; grid-template-columns: 1fr 1fr 1fr; color: var(--suave); font-size: 14px; }
+.tom-pontas span:nth-child(2) { text-align: center; }
+.tom-pontas span:last-child { text-align: right; }
+#dlg .marca { margin-top: 10px; }
 #colado { max-height: 200px; }
 #colado-itens { max-height: 220px; overflow-y: auto; margin: 12px 0 0; padding-left: 26px; font-size: 14px; }
 #colado-itens li { margin-bottom: 6px; }

@@ -10,7 +10,8 @@ npm run dist   # gera dist/Editor-de-Contratos.exe
 ```
 
 - `src/modelo.js`: texto do contrato, campos variáveis e conferência.
-- `ia.js`: "Aprimorar escrita" com a API do Claude. A chave é informada no app por quem usa e fica cifrada no computador; nunca vai no código nem na cópia de segurança.
+- `src/redator.js`: "Aprimorar escrita" sem internet, por regras (vocabulário, gramática, contexto entre itens e 5 tons).
+- `ia.js`: opção "Melhorar com IA", com a API do Claude. A chave é informada no app por quem usa e fica cifrada no computador; nunca vai no código nem na cópia de segurança.
 - `src/paginas.js`: divisão em folhas A4 (a prévia e o PDF usam as mesmas folhas).
 - `empresa.local.json` (opcional, fora do repositório): dados da empresa que já vêm preenchidos no `.exe`.
   Chaves: `nome`, `cnpj`, `telefone`, `email`, `endereco`, `bairro`, `cidade`, `uf`. Sem ele, o app pede os dados na primeira abertura.
