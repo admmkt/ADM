@@ -50,7 +50,7 @@ test('contrato completo não tem pendências nem campos vazios', () => {
   assert.ok(!M.blocos(c).some((b) => b.html.includes('vazio')));
   const t = texto(c);
   for (const trecho of ['R$ 86.000,00 (OITENTA E SEIS MIL REAIS)', 'Entrada: R$ 30.000,00 (trinta mil reais), no ato', '3ª parcela: R$ 28.000,00',
-    'prazo de 45 (quarenta e cinco) dias para', 'medidas de 27.000 x 11.800 mm,', 'CLÁUSULA SEXTA – DE FORO', 'Comarca de Belo Horizonte/MG', 'Fulano &amp; Filhos &lt;x&gt;']) {
+    'prazo de 45 (quarenta e cinco) dias corridos para', 'medidas de 27.000 x 11.800 mm,', 'CLÁUSULA SEXTA – DE FORO', 'Comarca de Belo Horizonte/MG', 'Fulano &amp; Filhos &lt;x&gt;']) {
     assert.ok(t.includes(trecho), trecho);
   }
 });
@@ -70,4 +70,20 @@ test('pendências apontam soma das parcelas e campos em branco', () => {
 
 test('nome do arquivo não leva caracteres proibidos no Windows', () => {
   assert.doesNotMatch(M.nomeArquivo(preenchido()), /[<>:"/\\|?*]/);
+});
+
+test('contratos agrupados por cliente', () => {
+  const novo = (id, nome, documento, valor) => {
+    const c = M.novoContrato(empresa);
+    Object.assign(c, { id, valor, alterado: id });
+    Object.assign(c.cliente, { nome, documento });
+    return c;
+  };
+  const ids = (l) => M.porCliente(l).map((g) => g.contratos.map((c) => c.id));
+  const lista = [novo(1, 'José Silva', '529.982.247-25', 100), novo(2, 'jose  silva', '', 50), novo(3, 'J. Silva', '52998224725', 7), novo(4, 'Ana', '', 1), novo(5, 'ana', '', 1), novo(6, '', '', 1), novo(7, '', '', 1)];
+  assert.deepEqual(ids(lista), [[7], [6], [5, 4], [3, 2, 1]]);
+  assert.equal(M.porCliente(lista)[3].total, 157);
+  assert.deepEqual(ids([lista[0], lista[1]]), [[2, 1]]);
+  // Homônimos com CPFs diferentes não se misturam.
+  assert.deepEqual(ids([lista[0], novo(8, 'José Silva', '111.444.777-35', 1), lista[1]]), [[8], [2], [1]]);
 });

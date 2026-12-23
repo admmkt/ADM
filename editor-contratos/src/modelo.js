@@ -37,7 +37,7 @@ const Modelo = (() => {
         { nome: '', valor: null, quando: 'no momento da realização do pedido das telhas' },
         { nome: '', valor: null, quando: 'na finalização da obra' },
       ],
-      prazo: { numero: '', unidade: 'dias' },
+      prazo: { numero: '', unidade: 'dias corridos' },
       garantia: { tipo: 'lei', numero: '', unidade: 'meses', texto: '' },
       obrigacoes: OBRIGACOES,
       extras: [],
@@ -204,8 +204,34 @@ const Modelo = (() => {
     return r;
   }
 
+  const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
+
+  /* Junta os contratos por cliente: pelo CPF/CNPJ ou, sem ele, pelo nome. Mais recentes primeiro. */
+  function porCliente(contratos) {
+    const grupos = [];
+    const novo = (x) => grupos.push({ doc: x.cliente.documento.replace(/\D/g, ''), contratos: [x] });
+    const recentes = [...contratos].sort((a, b) => b.alterado - a.alterado);
+    for (const x of recentes.filter((y) => y.cliente.documento)) {
+      const g = grupos.find((y) => y.doc === x.cliente.documento.replace(/\D/g, ''));
+      if (g) g.contratos.push(x); else novo(x);
+    }
+    for (const x of recentes.filter((y) => !y.cliente.documento)) {
+      const nome = semAcento(x.cliente.nome);
+      // Homônimos com documentos diferentes: não dá para saber de quem é, fica separado.
+      const iguais = nome ? grupos.filter((y) => y.contratos.some((z) => semAcento(z.cliente.nome) === nome)) : [];
+      const g = iguais.length === 1 ? iguais[0] : iguais.find((y) => !y.doc);
+      if (g) g.contratos.push(x); else novo(x);
+    }
+    for (const g of grupos) {
+      g.contratos.sort((a, b) => b.alterado - a.alterado);
+      g.cliente = (g.contratos.find((x) => x.cliente.documento) || g.contratos[0]).cliente;
+      g.total = g.contratos.reduce((s, x) => s + (x.valor || 0), 0);
+    }
+    return grupos.sort((a, b) => b.contratos[0].alterado - a.contratos[0].alterado);
+  }
+
   const nomeArquivo = (c) => `${['Contrato', c.cliente.nome, c.servico.nome].map((t) => t.replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ').trim()).filter(Boolean).join(' - ')}.pdf`;
 
-  return { EMPRESA_VAZIA, GALPAO, copia, novoContrato, nomeParcela, somaParcelas, usaMedidas, cidadeUf, blocos, pendencias, nomeArquivo };
+  return { EMPRESA_VAZIA, GALPAO, copia, novoContrato, nomeParcela, somaParcelas, usaMedidas, cidadeUf, semAcento, porCliente, blocos, pendencias, nomeArquivo };
 })();
 if (typeof module !== 'undefined') module.exports = Modelo;

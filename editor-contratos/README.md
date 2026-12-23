@@ -14,4 +14,4 @@ npm run dist   # gera dist/Editor-de-Contratos.exe
 - `empresa.local.json` (opcional, fora do repositório): dados da empresa que já vêm preenchidos no `.exe`.
   Chaves: `nome`, `cnpj`, `telefone`, `email`, `endereco`, `bairro`, `cidade`, `uf`. Sem ele, o app pede os dados na primeira abertura.
 
-Os contratos ficam só no computador, em `%APPDATA%\editor-de-contratos\contratos.json`.
+Os contratos ficam só no computador, em `%APPDATA%\Editor de Contratos\contratos.json`.

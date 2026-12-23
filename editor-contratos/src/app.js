@@ -8,6 +8,7 @@
   const primeiraVez = !dados.empresa;
   dados.empresa = dados.empresa || { ...Modelo.EMPRESA_VAZIA, ...inicio.empresaPadrao };
   let c = null; // contrato aberto
+  let clientesSalvos = []; // clientes dos outros contratos
 
   /* ---------- Gravação ---------- */
   let pendente = null;
@@ -48,22 +49,29 @@
   }
 
   /* ---------- Lista ---------- */
-  const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const { semAcento } = Modelo;
   function desenharLista() {
-    const q = semAcento($('#busca').value.trim());
-    const achados = dados.contratos
-      .filter((x) => semAcento([x.cliente.nome, x.servico.nome, x.cliente.cidade, x.obra.cidade].join(' ')).includes(q))
-      .sort((a, b) => b.alterado - a.alterado);
-    $('#lista').innerHTML = achados.map((x) => `
-      <div class="linha-contrato">
-        <button class="abrir" data-acao="abrir" data-id="${x.id}">
-          <span><b>${esc(x.cliente.nome || 'Cliente sem nome')}</b><small>${esc([x.servico.nome, Modelo.cidadeUf(x.obra.mesmo ? x.cliente : x.obra)].filter(Boolean).join(', '))}</small></span>
-          <span class="num">${x.valor ? `R$ ${Util.moeda(x.valor)}` : 'Sem valor'}</span>
-          <span class="num">${x.data ? x.data.split('-').reverse().join('/') : ''}</span>
-        </button>
-        <button class="discreto" data-acao="duplicar" data-id="${x.id}">Duplicar</button>
-        <button class="discreto" data-acao="excluir" data-id="${x.id}">Excluir</button>
-      </div>`).join('') || `<p class="vazia">${q ? 'Nenhum contrato encontrado.' : 'Nenhum contrato ainda. Clique em “Novo contrato” para começar.'}</p>`;
+    const q = semAcento($('#busca').value);
+    const grupos = Modelo.porCliente(dados.contratos).filter((g) => semAcento(g.contratos
+      .flatMap((x) => [x.cliente.nome, x.cliente.documento, x.servico.nome, x.cliente.cidade, x.obra.cidade]).join(' ')).includes(q));
+    $('#lista').innerHTML = grupos.map((g) => `
+      <section class="cliente">
+        <header>
+          <div><h2>${esc(g.cliente.nome || 'Cliente sem nome')}</h2>
+            <p class="dica">${[esc(g.cliente.documento), g.contratos.length === 1 ? '1 contrato' : `${g.contratos.length} contratos`, `total de R$ ${Util.moeda(g.total)}`].filter(Boolean).join(' · ')}</p></div>
+          <button data-acao="novo-do-cliente" data-id="${g.contratos[0].id}">Novo contrato deste cliente</button>
+        </header>
+        ${g.contratos.map((x) => `<div class="linha-contrato">
+          <button class="abrir" data-acao="abrir" data-id="${x.id}">
+            <span><b>${esc(x.servico.nome || 'Serviço sem nome')}</b><small>${esc([x.servico.medidas, Modelo.cidadeUf(x.obra.mesmo ? x.cliente : x.obra)].filter(Boolean).join(', '))}</small></span>
+            <span class="num">${x.valor ? `R$ ${Util.moeda(x.valor)}` : 'Sem valor'}</span>
+            <span class="num">${x.data ? x.data.split('-').reverse().join('/') : ''}</span>
+          </button>
+          <button class="discreto" data-acao="abrir" data-id="${x.id}">Editar</button>
+          <button class="discreto" data-acao="duplicar" data-id="${x.id}">Duplicar</button>
+          <button class="discreto" data-acao="excluir" data-id="${x.id}">Excluir</button>
+        </div>`).join('')}
+      </section>`).join('') || `<p class="vazia">${q ? 'Nenhum contrato encontrado.' : 'Nenhum contrato ainda. Clique em “Novo contrato” para começar.'}</p>`;
   }
   function irLista() {
     if (pendente) gravar();
@@ -74,6 +82,8 @@
   }
   function irEditor(contrato) {
     c = contrato;
+    clientesSalvos = Modelo.porCliente(dados.contratos.filter((x) => x !== c && x.cliente.nome.trim())).map((g) => g.cliente)
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     $('#tela-lista').hidden = true;
     $('#tela-editor').hidden = false;
     $('#situacao').textContent = '';
@@ -124,7 +134,8 @@
     const n = c.parcelas.length;
     const topo = $('#form').scrollTop;
     $('#form').innerHTML = [
-      secao('Cliente', radios('cliente.tipo', [['pf', 'Pessoa física'], ['pj', 'Empresa']])
+      secao('Cliente', (clientesSalvos.length ? `<label class="campo"><span>Usar um cliente já cadastrado</span><select id="cliente-salvo"><option value="">Escolher…</option>${clientesSalvos.map((x, i) => `<option value="${i}">${esc([x.nome, x.documento].filter(Boolean).join(', '))}</option>`).join('')}</select></label>` : '')
+        + radios('cliente.tipo', [['pf', 'Pessoa física'], ['pj', 'Empresa']])
         + campo('cliente.nome', pj ? 'Razão social' : 'Nome completo')
         + (pj ? campo('cliente.documento', 'CNPJ', { col: 3, mascara: 'cnpj', dica: '00.000.000/0000-00' }) + campo('cliente.representante', 'Representante (opcional)', { col: 3 })
           : campo('cliente.documento', 'CPF', { col: 3, mascara: 'cpf', dica: '000.000.000-00' }) + campo('cliente.qualificacao', 'Nacionalidade, estado civil', { col: 3 }))
@@ -211,6 +222,13 @@
   });
   $('#form').addEventListener('change', async (ev) => {
     const el = ev.target;
+    if (el.id === 'cliente-salvo') {
+      if (!el.value) return;
+      c.cliente = Modelo.copia(clientesSalvos[el.value]);
+      desenharForm();
+      mudou();
+      return;
+    }
     if (el.id === 'servico-salvo') { await usarServico(dados.servicos[el.value]); return; }
     if (el.dataset.mascara === 'moeda') {
       const v = ler(c, el.dataset.k);
@@ -336,14 +354,19 @@
   };
   const achar = (b) => dados.contratos.find((x) => x.id === b.dataset.id);
   const acoes = {
-    novo() {
+    novo(_b, cliente) {
       const novo = Modelo.novoContrato(dados.empresa);
+      if (cliente) novo.cliente = Modelo.copia(cliente);
       const s = dados.servicos.find((x) => x.nome === novo.servico.nome);
       if (s) novo.servico.itens = Modelo.copia(s.itens);
       dados.contratos.push(novo);
       gravar();
       irEditor(novo);
-      irPara('cliente.nome');
+      irPara(cliente ? 'servico.nome' : 'cliente.nome');
+    },
+    'novo-do-cliente'(b) {
+      const x = achar(b);
+      acoes.novo(b, Modelo.porCliente(dados.contratos).find((g) => g.contratos.includes(x)).cliente);
     },
     abrir: (b) => irEditor(achar(b)),
     duplicar(b) {

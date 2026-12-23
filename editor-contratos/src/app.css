@@ -24,7 +24,10 @@ main { display: flex; flex-direction: column; height: 100%; }
 .lista-area { flex: 1; overflow: auto; padding: 24px 20px; }
 .lista-area > * { max-width: 980px; margin-inline: auto; }
 #busca { display: block; width: 100%; margin-bottom: 14px; }
-#lista { background: #fff; border: 1px solid var(--linha); border-radius: 8px; }
+.cliente { margin-bottom: 16px; background: #fff; border: 1px solid var(--linha); border-radius: 8px; overflow: hidden; }
+.cliente header { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 18px; background: #f7f8f9; border-bottom: 1px solid var(--linha); }
+.cliente header > div { flex: 1; min-width: 0; }
+.cliente h2 { font-size: 17px; overflow-wrap: anywhere; }
 .linha-contrato { display: flex; align-items: center; gap: 4px; padding: 4px 10px 4px 4px; border-bottom: 1px solid var(--linha); }
 .linha-contrato:last-child { border-bottom: 0; }
 .abrir { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 140px 110px; gap: 14px; align-items: center; min-height: 56px; border: 0; background: none; text-align: left; white-space: normal; }
