@@ -16,8 +16,11 @@
     "files": [
       "main.js",
       "preload.js",
+      "ia.js",
       "src/**/*",
-      "empresa.local.json"
+      "empresa.local.json",
+      "!node_modules/@anthropic-ai/sdk/src${/*}",
+      "!node_modules/@anthropic-ai/sdk/**/*.{map,ts,mts,mjs}"
     ],
     "electronLanguages": [
       "pt-BR",
@@ -36,5 +39,8 @@
   "devDependencies": {
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
   }
 }

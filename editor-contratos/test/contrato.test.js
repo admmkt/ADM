@@ -156,3 +156,11 @@ Pintura das estruturas metálicas em esmalte sintético Suvinil, na cor marrom t
   assert.deepEqual(M.separarItens('2.500 mm de vão'), ['2.500 mm de vão']);
   assert.deepEqual(M.separarItens('  \n '), []);
 });
+
+test('conferência de medidas e estado do CEP', () => {
+  const antes = 'Vaga 5.000x2.500, chapa 1.5mm, parede 2,0mm, 4 sapatas x 1/4 de espessura';
+  assert.deepEqual(U.compararNumeros(antes, '5000 x 2500 mm, 1,5 mm, 2 mm, 4 sapatas de 1/4"'), { sumiram: [], novos: [] });
+  assert.deepEqual(U.compararNumeros(antes, '5.000 x 2.600 mm, 1,5 mm, 2,0 mm, 4 sapatas de 1/4"'), { sumiram: ['2500'], novos: ['2600'] });
+  const ufs = { '01001-000': 'SP', '32.186-010': 'MG', 70040010: 'DF', 72800000: 'GO', 73000000: 'DF', 69300000: 'RR', 69400000: 'AM', 69900000: 'AC', 68900000: 'AP', 76800000: 'RO', 99999999: 'RS' };
+  for (const [cep, uf] of Object.entries(ufs)) assert.equal(U.ufDoCep(cep), uf, cep);
+});

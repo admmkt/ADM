@@ -9,6 +9,8 @@
   const primeiraVez = !dados.empresa;
   dados.empresa = dados.empresa || { ...Modelo.EMPRESA_VAZIA, ...inicio.empresaPadrao };
   let c = null; // contrato aberto
+  let temChave = inicio.temChave; // chave da IA guardada neste computador
+  let originalCopiado = ''; // descrição enviada pelo caminho gratuito, para comparar as medidas na volta
   let clientesSalvos = []; // clientes dos outros contratos
 
   /* ---------- Gravação ---------- */
@@ -158,7 +160,8 @@
         + '<p class="dica">As medidas entram na descrição onde estiver escrito {medidas}.</p>'
         + c.servico.itens.map((x, i) => `<div class="bloco"><div class="barra"><strong>${x.tipo === 'titulo' ? 'Subtítulo' : `Item ${c.servico.itens.slice(0, i + 1).filter((y) => y.tipo === 'item').length}`}</strong>${mover('mover-item', i, c.servico.itens.length)}${botao('tirar-item', i, 'Remover')}</div>`
           + `<textarea data-k="servico.itens.${i}.texto" data-campo="item.${i}" aria-label="Texto do item">${esc(x.texto)}</textarea></div>`).join('')
-        + '<div class="botoes"><button type="button" data-acao="colar-descricao">Colar descrição completa</button><button type="button" data-acao="mais-item">Adicionar item</button><button type="button" data-acao="mais-subtitulo">Adicionar subtítulo</button><button type="button" data-acao="salvar-servico">Salvar para usar de novo</button></div>'),
+        + `<div class="botoes"><button type="button" data-acao="colar-descricao">Colar descrição completa</button><button type="button" data-acao="aprimorar">Aprimorar escrita</button>${temChave ? '<button type="button" class="discreto" data-acao="chave-ia">Chave da IA</button>' : ''}`
+        + '<button type="button" data-acao="mais-item">Adicionar item</button><button type="button" data-acao="mais-subtitulo">Adicionar subtítulo</button><button type="button" data-acao="salvar-servico">Salvar para usar de novo</button></div>'),
       secao('Valor e pagamento', campo('valor', 'Valor total (R$)', { mascara: 'moeda', dica: '0,00', extra: 'inputmode="decimal"' })
         + '<p class="dica" id="extenso"></p>'
         + c.parcelas.map((x, i) => `<div class="bloco"><div class="barra"><strong>${esc(Modelo.nomeParcela(x, i, n))}</strong><label class="marca"><input type="checkbox" data-k="parcelas.${i}.paga" ${x.paga ? 'checked' : ''}>Paga</label>${botao('tirar-parcela', i, 'Remover')}</div><div class="grade">`
@@ -320,12 +323,13 @@
     irPara(`item.${i + partes.length - 1}`);
   });
   async function colarDescricao() {
-    const espera = perguntar('Colar descrição completa', '<label class="campo"><span>Cole o texto. Cada parágrafo vira um item.</span><textarea id="colado" rows="7"></textarea></label><ol id="colado-itens"></ol>',
+    const espera = perguntar('Colar descrição completa', '<label class="campo"><span>Cole o texto. Cada parágrafo vira um item.</span><textarea id="colado" rows="7"></textarea></label><div id="colado-aviso"></div><ol id="colado-itens"></ol>',
       [['', 'Cancelar'], ['somar', 'Adicionar ao que já existe'], ['trocar', 'Substituir a descrição', 'principal']]);
     const area = $('#colado');
     const mostrar = () => {
       const itens = Modelo.separarItens(area.value);
       $('#colado-itens').innerHTML = itens.map((t) => `<li>${esc(t)}</li>`).join('');
+      $('#colado-aviso').innerHTML = originalCopiado && itens.length ? avisoNumeros(originalCopiado, itens.join('\n')) : '';
       for (const b of document.querySelectorAll('#dlg .acoes button:not([value=""])')) b.disabled = !itens.length;
     };
     area.oninput = mostrar;
@@ -333,8 +337,66 @@
     area.focus();
     const r = await espera;
     if (!r) return;
+    originalCopiado = '';
     const itens = comoItens(Modelo.separarItens(area.value));
     c.servico.itens = r === 'trocar' ? itens : [...c.servico.itens, ...itens];
+    desenharForm();
+    mudou();
+  }
+
+  /* ---------- Aprimorar escrita ---------- */
+  function avisoNumeros(antes, depois) {
+    const { sumiram, novos } = Util.compararNumeros(antes, depois);
+    if (!sumiram.length && !novos.length) return '<p class="dica">As medidas e quantidades são as mesmas do original.</p>';
+    return `<p class="dica erro">${[sumiram.length && `Números do original que não estão no texto novo: ${sumiram.map(esc).join('; ')}.`,
+      novos.length && `Números que não estavam no original: ${novos.map(esc).join('; ')}.`].filter(Boolean).join(' ')} Confira antes de usar.</p>`;
+  }
+  const textoDe = (itens) => itens.map((i) => i.texto).join('\n');
+  const listaDe = (itens) => itens.map((i) => (i.tipo === 'titulo' ? `<p><b>${esc(i.texto)}</b></p>` : `<p>${esc(i.texto)}</p>`)).join('');
+
+  /* Pede a chave ou oferece o caminho gratuito. Devolve true quando há chave para usar. */
+  async function configurarIa(itens, erro) {
+    const r = await perguntar('Aprimorar escrita', `${erro ? `<p class="dica erro">${esc(erro)}</p>` : ''}<h3>Sem custo</h3><p>O app copia sua descrição com as instruções e abre o Claude no navegador. Cole lá, copie a resposta e use “Colar descrição completa” aqui.</p><h3>Automático</h3><p>O texto volta pronto dentro do app. Precisa de uma chave da API do Claude, que é paga por uso e separada da assinatura do claude.ai. <button type="button" class="discreto" data-acao="pagina-chave">Criar chave</button></p><label class="campo"><span>Chave da API</span><input id="chave-ia" type="password" autocomplete="off" placeholder="sk-ant-…"></label><p class="dica">Só a descrição do serviço é enviada, sem os dados do cliente. A chave fica guardada neste computador.</p>`,
+      [['', 'Cancelar'], ...(temChave ? [['remover', 'Remover chave']] : []), ['copiar', 'Copiar e abrir o Claude'], ['chave', 'Usar chave', 'principal']]);
+    const chave = $('#chave-ia').value.trim();
+    $('#chave-ia').value = '';
+    if (r === 'copiar') {
+      originalCopiado = textoDe(itens);
+      await window.api.copiarPedido(itens);
+    } else if (r === 'remover') {
+      await window.api.guardarChave('');
+      temChave = false;
+    } else if (r === 'chave') {
+      if (!chave) return configurarIa(itens, 'Cole a chave da API para usar o modo automático.');
+      const g = await window.api.guardarChave(chave);
+      if (g.erro) return configurarIa(itens, g.erro);
+      temChave = true;
+      return true;
+    }
+    return false;
+  }
+  async function aprimorar() {
+    const contrato = c;
+    const itens = Modelo.copia(c.servico.itens.filter((i) => i.texto.trim()));
+    if (!itens.length) { await perguntar('Não há descrição para aprimorar', 'Escreva ou cole a descrição do serviço primeiro.'); return; }
+    if (!temChave && !await configurarIa(itens)) return;
+    let r;
+    for (;;) {
+      const espera = perguntar('Aprimorando a escrita…', 'Isso pode levar até um minuto.', [['', 'Cancelar']]);
+      r = await Promise.race([espera.then(() => null), window.api.aprimorar(itens)]);
+      if (!r) return;
+      $('#dlg').close();
+      await espera;
+      if (!r.chave) break;
+      if (!await configurarIa(itens, r.erro)) return;
+    }
+    if (r.erro) { await perguntar('O texto não foi aprimorado', esc(r.erro)); return; }
+    $('#dlg').classList.add('largo');
+    const usar = await perguntar('Confira o texto aprimorado', `${avisoNumeros(textoDe(itens), textoDe(r.itens))}${r.observacoes.length ? `<div class="observacoes"><b>A IA pede para conferir:</b><ul>${r.observacoes.map((o) => `<li>${esc(o)}</li>`).join('')}</ul></div>` : ''}<div class="comparar"><section><h3>Original</h3>${listaDe(itens)}</section><section><h3>Aprimorado</h3>${listaDe(r.itens)}</section></div>`,
+      [['', 'Manter original'], ['ok', 'Usar texto aprimorado', 'principal']]);
+    $('#dlg').classList.remove('largo');
+    if (!usar || c !== contrato) return;
+    c.servico.itens = r.itens;
     desenharForm();
     mudou();
   }
@@ -514,6 +576,9 @@
     empresa: () => editarEmpresa(),
     pdf: gerarPdf,
     'colar-descricao': colarDescricao,
+    aprimorar,
+    'chave-ia': async () => { await configurarIa(Modelo.copia(c.servico.itens)); desenharForm(); },
+    'pagina-chave': () => window.api.abrirPaginaChave(),
     'pesquisar-cep': (b) => buscarCep(b.dataset.kEndereco, true),
     'fazer-copia': fazerCopia,
     'restaurar-copia': restaurarCopia,

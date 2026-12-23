@@ -1,8 +1,12 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, net } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, net, safeStorage, clipboard } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
+const IA = require('./ia.js');
+const Util = require('./src/util.js');
 
 const arquivo = () => path.join(app.getPath('userData'), 'contratos.json');
+// Fica fora do contratos.json para não ir junto nas cópias de segurança.
+const arquivoChave = () => path.join(app.getPath('userData'), 'chave-ia.bin');
 let janela;
 
 function lerJson(caminho) {
@@ -30,7 +34,7 @@ function carregar() {
   }
   // Cópia de segurança a cada abertura, só quando o conteúdo é válido.
   if (dados && !aviso) fs.copyFileSync(principal, `${principal}.bak`);
-  return { dados, aviso, empresaPadrao: lerJson(path.join(__dirname, 'empresa.local.json')) };
+  return { dados, aviso, temChave: fs.existsSync(arquivoChave()), empresaPadrao: lerJson(path.join(__dirname, 'empresa.local.json')) };
 }
 
 function salvar(dados) {
@@ -100,7 +104,8 @@ const SERVICOS_CEP = [
   {
     nome: 'BrasilAPI',
     url: (d) => `https://brasilapi.com.br/api/cep/v1/${d}`,
-    ler: (j) => ({ rua: j.street, bairro: j.neighborhood, cidade: j.city, uf: j.state }),
+    // Este serviço às vezes inventa um endereço para CEP inexistente; o estado denuncia.
+    ler: (j, d) => Util.ufDoCep(d) === j.state && { rua: j.street, bairro: j.neighborhood, cidade: j.city, uf: j.state },
   },
 ];
 
@@ -112,7 +117,7 @@ ipcMain.handle('buscar-cep', async (_ev, cep) => {
       const r = await net.fetch(servico.url(d), { signal: AbortSignal.timeout(4500) });
       if (r.status === 404) return { erro: 'nao-encontrado' };
       if (r.ok) {
-        const e = servico.ler(await r.json());
+        const e = servico.ler(await r.json(), d);
         if (!e || !e.cidade) return { erro: 'nao-encontrado' };
         return { rua: e.rua || '', bairro: e.bairro || '', cidade: e.cidade, uf: e.uf || '' };
       }
@@ -123,6 +128,35 @@ ipcMain.handle('buscar-cep', async (_ev, cep) => {
   }
   return { erro: 'sem-resposta' };
 });
+
+// A chave é cifrada pelo Windows para o usuário atual e nunca volta para a tela.
+ipcMain.handle('guardar-chave', (_ev, chave) => {
+  try {
+    if (!chave) { fs.rmSync(arquivoChave(), { force: true }); return {}; }
+    if (!safeStorage.isEncryptionAvailable()) return { erro: 'Este computador não permite guardar a chave com segurança.' };
+    fs.writeFileSync(arquivoChave(), safeStorage.encryptString(chave));
+    return {};
+  } catch (e) {
+    return { erro: e.message };
+  }
+});
+
+ipcMain.handle('aprimorar', (_ev, itens) => {
+  let chave;
+  try {
+    chave = safeStorage.decryptString(fs.readFileSync(arquivoChave()));
+  } catch {
+    return { erro: 'Não foi possível ler a chave guardada. Informe a chave de novo.', chave: true };
+  }
+  return IA.aprimorar(chave, itens);
+});
+
+ipcMain.handle('copiar-pedido', (_ev, itens) => {
+  clipboard.writeText(IA.pedido(itens));
+  shell.openExternal('https://claude.ai/new');
+});
+
+ipcMain.handle('abrir-pagina-chave', () => { shell.openExternal('https://platform.claude.com/settings/keys'); });
 
 ipcMain.handle('gerar-pdf', async (_ev, nome) => {
   const { canceled, filePath } = await dialog.showSaveDialog(janela, {

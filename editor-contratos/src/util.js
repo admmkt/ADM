@@ -87,6 +87,30 @@ const Util = (() => {
   const cpfValido = (t) => documentoValido(t, [11, 10, 9, 8, 7, 6, 5, 4, 3, 2], 11);
   const cnpjValido = (t) => documentoValido(t, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2], 14);
 
+  /* Estado a que pertence a faixa do CEP: [primeiro prefixo de 3 dígitos, UF]. */
+  const FAIXAS_CEP = [[10, 'SP'], [200, 'RJ'], [290, 'ES'], [300, 'MG'], [400, 'BA'], [490, 'SE'], [500, 'PE'], [570, 'AL'],
+    [580, 'PB'], [590, 'RN'], [600, 'CE'], [640, 'PI'], [650, 'MA'], [660, 'PA'], [689, 'AP'], [690, 'AM'], [693, 'RR'],
+    [694, 'AM'], [699, 'AC'], [700, 'DF'], [728, 'GO'], [730, 'DF'], [737, 'GO'], [768, 'RO'], [770, 'TO'], [780, 'MT'],
+    [790, 'MS'], [800, 'PR'], [880, 'SC'], [900, 'RS']];
+  function ufDoCep(cep) {
+    const prefixo = Number(digitos(cep).slice(0, 3));
+    return FAIXAS_CEP.findLast(([inicio]) => prefixo >= inicio)?.[1] || '';
+  }
+
+  /* Números de um texto em forma comparável: "2.500" = "2500", "1.5" = "1,5", "2,0" = "2". */
+  function numeros(texto) {
+    return new Set((String(texto).match(/\d+\/\d+|\d+(?:[.,]\d+)*/g) || []).map((n) => {
+      if (n.includes('/')) return n;
+      const t = /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(n) ? n.replace(/\./g, '') : n;
+      return String(parseFloat(t.replace(',', '.'))).replace('.', ',');
+    }));
+  }
+  function compararNumeros(antes, depois) {
+    const a = numeros(antes);
+    const d = numeros(depois);
+    return { sumiram: [...a].filter((n) => !d.has(n)), novos: [...d].filter((n) => !a.has(n)) };
+  }
+
   function hoje() {
     const d = new Date();
     return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
@@ -96,6 +120,6 @@ const Util = (() => {
     return `${d === 1 ? '1º' : d} de ${MESES[m - 1]} de ${a}`;
   }
 
-  return { extenso, reaisExtenso, moeda, lerMoeda, mascaraCpf, mascaraCnpj, mascaraCep, cpfValido, cnpjValido, hoje, dataExtenso };
+  return { extenso, reaisExtenso, moeda, lerMoeda, mascaraCpf, mascaraCnpj, mascaraCep, cpfValido, cnpjValido, ufDoCep, compararNumeros, hoje, dataExtenso };
 })();
 if (typeof module !== 'undefined') module.exports = Util;
