@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1013">
+<title>Câmera OBS</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0d1013; color: #f2f4f5; font: 16px/1.35 -apple-system, system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; height: 100dvh; }
+  #palco { flex: 1; min-height: 0; position: relative; background: #000; }
+  #previa { width: 100%; height: 100%; object-fit: contain; display: block; }
+  #estado { position: absolute; left: 12px; right: 12px; top: calc(10px + env(safe-area-inset-top)); display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  #estado span { background: #0d1013cc; padding: 5px 10px; border-radius: 6px; }
+  #estado span:empty { display: none; }
+  #sinal.ao-vivo { background: #d3222a; font-weight: 600; }
+  #painel { padding: 12px max(12px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); display: grid; gap: 10px; }
+  .linha { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  label { font-size: 13px; color: #aab3b9; display: grid; gap: 4px; }
+  select, button { font: inherit; min-height: 44px; width: 100%; border-radius: 8px; border: 1px solid #39424a; background: #1b2126; color: #f2f4f5; padding: 0 10px; }
+  button[aria-pressed="true"] { background: #f2f4f5; color: #0d1013; }
+  #iniciar { background: #d3222a; border-color: #d3222a; font-weight: 600; min-height: 50px; }
+  #iniciar.ativo { background: #1b2126; border-color: #d3222a; }
+  :focus-visible { outline: 2px solid #7fc4ff; outline-offset: 2px; }
+  #erro { margin: 0; color: #ff9a94; font-size: 15px; }
+  #erro:empty { display: none; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    body { flex-direction: row; }
+    #painel { width: 270px; overflow-y: auto; align-content: start; }
+    .linha { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+<div id="palco">
+  <video id="previa" autoplay playsinline muted></video>
+  <div id="estado"><span id="sinal" role="status">Parado</span><span id="dados"></span></div>
+</div>
+<div id="painel">
+  <p id="erro" role="alert"></p>
+  <div class="linha">
+    <label>Câmera<select id="camera"><option value="environment">Traseira</option><option value="user">Frontal</option></select></label>
+    <label>Resolução<select id="res"><option value="720">720p</option><option value="1080" selected>1080p</option><option value="2160">4K</option></select></label>
+    <label>Quadros<select id="fps"><option>30</option><option selected>60</option></select></label>
+    <label>Qualidade<select id="taxa"><option value="8">8 Mbps</option><option value="15">15 Mbps</option><option value="25" selected>25 Mbps</option><option value="40">40 Mbps</option></select></label>
+  </div>
+  <div class="linha">
+    <button id="mic" type="button" aria-pressed="false">Microfone</button>
+    <button id="luz" type="button" aria-pressed="false" hidden>Lanterna</button>
+  </div>
+  <button id="iniciar" type="button">Iniciar câmera</button>
+</div>
+<script>
+const $ = (s) => document.getElementById(s);
+const token = new URLSearchParams(location.search).get('t') || '';
+let id = null;               // muda a cada início
+let stream = null, micOn = false, wake = null, starting = false;
+const peers = new Map();     // receptor -> { pc, session, early, last }
+
+const api = (p, who = id) => `/${p}?t=${encodeURIComponent(token)}&id=${who}`;
+const send = (msg) => fetch(api('send'), {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(msg),
+}).catch(() => {});
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+// ---------- preferências ----------
+for (const k of ['res', 'fps', 'taxa']) {
+  const saved = localStorage.getItem(k);
+  if (saved && [...$(k).options].some((o) => o.value === saved)) $(k).value = saved;
+}
+
+// ---------- câmera ----------
+function videoWish() {
+  const h = Number($('res').value), cam = $('camera').value;
+  const wish = { width: { ideal: h * 16 / 9 }, height: { ideal: h }, frameRate: { ideal: Number($('fps').value) } };
+  if (cam === 'environment' || cam === 'user') wish.facingMode = cam;
+  else wish.deviceId = { exact: cam };
+  return wish;
+}
+const micWish = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+
+async function openCamera() {
+  // O iOS só libera uma câmera por vez: fecha a anterior antes.
+  if (stream) stream.getTracks().forEach((t) => { t.onended = null; t.stop(); });
+  stream = null;
+  stream = await navigator.mediaDevices.getUserMedia({ video: videoWish(), audio: micOn ? micWish : false });
+  const track = stream.getVideoTracks()[0];
+  track.contentHint = 'motion';
+  track.onended = () => { if (id && !document.hidden) restart(); };
+  $('previa').srcObject = stream;
+  const caps = track.getCapabilities ? track.getCapabilities() : {};
+  $('luz').hidden = !caps.torch;
+  $('luz').setAttribute('aria-pressed', 'false');
+  await listCameras(track.getSettings().deviceId);
+}
+
+async function listCameras(current) {
+  const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput' && d.deviceId);
+  if (!cams.length) return;
+  $('camera').replaceChildren(...cams.map((d, i) => new Option(d.label || `Câmera ${i + 1}`, d.deviceId)));
+  if (current) $('camera').value = current;
+}
+
+// ---------- transmissão ----------
+function closePeer(viewer) {
+  const p = peers.get(viewer);
+  if (!p) return;
+  peers.delete(viewer);
+  p.pc.onicecandidate = p.pc.onconnectionstatechange = null;
+  p.pc.close();
+  showState();
+}
+
+async function call(viewer) {
+  if (!stream) return;
+  closePeer(viewer);
+  const pc = new RTCPeerConnection();
+  const p = { pc, session: newId(), early: [], last: null };
+  peers.set(viewer, p);
+  pc.onicecandidate = (e) => e.candidate && send({ type: 'ice', to: viewer, session: p.session, candidate: e.candidate.toJSON() });
+  pc.onconnectionstatechange = showState;
+  for (const t of stream.getTracks()) pc.addTrack(t, stream);
+  const tr = pc.getTransceivers().find((x) => x.sender.track.kind === 'video');
+  // H.264 é codificado por hardware no iPhone: menos atraso e menos calor
+  const codecs = RTCRtpSender.getCapabilities('video').codecs;
+  const isH264 = (c) => /h264/i.test(c.mimeType);
+  if (tr.setCodecPreferences) {
+    try { tr.setCodecPreferences([...codecs.filter(isH264), ...codecs.filter((c) => !isH264(c))]); } catch { /* usa a ordem padrão */ }
+  }
+  await pc.setLocalDescription();
+  send({ type: 'offer', to: viewer, session: p.session, sdp: pc.localDescription.sdp });
+}
+
+// Começa já em taxa alta, em vez de subir aos poucos
+function boost(sdp, mbps) {
+  const start = Math.round(mbps * 600);
+  let inVideo = false;
+  return sdp.split('\r\n').map((l) => {
+    if (l.startsWith('m=')) inVideo = l.startsWith('m=video');
+    return inVideo && l.startsWith('a=fmtp:') && !l.includes('apt=') ? `${l};x-google-start-bitrate=${start}` : l;
+  }).join('\r\n');
+}
+
+async function tune(pc) {
+  const s = pc.getSenders().find((x) => x.track && x.track.kind === 'video');
+  if (!s) return;
+  const prm = s.getParameters();
+  if (!prm.encodings || !prm.encodings.length) return;
+  prm.encodings[0].maxBitrate = Number($('taxa').value) * 1e6;
+  prm.encodings[0].maxFramerate = Number($('fps').value);
+  prm.degradationPreference = 'maintain-resolution'; // Wi-Fi ruim derruba quadros, não nitidez
+  await s.setParameters(prm).catch(async () => {
+    const basic = s.getParameters();
+    basic.encodings[0].maxBitrate = Number($('taxa').value) * 1e6;
+    await s.setParameters(basic).catch(() => {});
+  });
+}
+
+async function onMessage(msg) {
+  if (msg.type === 'hello') return call(msg.from);
+  if (msg.type === 'viewer-gone') return closePeer(msg.from);
+  if (msg.type === 'replaced') { stop(); $('erro').textContent = 'Outro aparelho assumiu a transmissão.'; return; }
+  const p = peers.get(msg.from);
+  if (!p || p.session !== msg.session) return;
+  if (msg.type === 'answer') {
+    await p.pc.setRemoteDescription({ type: 'answer', sdp: boost(msg.sdp, Number($('taxa').value)) });
+    for (const c of p.early.splice(0)) p.pc.addIceCandidate(c).catch(() => {});
+    await tune(p.pc);
+  } else if (msg.type === 'ice') {
+    if (p.pc.remoteDescription) p.pc.addIceCandidate(msg.candidate).catch(() => {});
+    else p.early.push(msg.candidate);
+  }
+}
+
+async function listen(me) {
+  let fresh = true;
+  while (id === me) {
+    try {
+      const wait = fetch(api('poll', me));
+      if (fresh) { fresh = false; setTimeout(() => id === me && send({ type: 'phone-ready' }), 200); }
+      const r = await wait;
+      if (!r.ok) throw new Error(r.status);
+      const msgs = await r.json();
+      if (id !== me) return;
+      $('erro').textContent = '';
+      for (const m of msgs) await onMessage(m).catch((e) => console.error(e));
+    } catch {
+      if (id !== me) return;
+      fresh = true;
+      $('erro').textContent = 'Sem contato com o PC. Tentando de novo…';
+      await new Promise((ok) => setTimeout(ok, 1000));
+    }
+  }
+}
+
+// ---------- controles ----------
+async function start() {
+  if (starting) return;
+  starting = true;
+  $('erro').textContent = '';
+  try {
+    await openCamera();
+    id = newId();
+    $('iniciar').textContent = 'Parar';
+    $('iniciar').classList.add('ativo');
+    keepAwake();
+    listen(id);
+  } catch (e) { fail(e); }
+  starting = false;
+  showState();
+}
+function stop() {
+  if (id) navigator.sendBeacon(api('bye'));
+  id = null;
+  [...peers.keys()].forEach(closePeer);
+  if (stream) stream.getTracks().forEach((t) => { t.onended = null; t.stop(); });
+  stream = null;
+  $('previa').srcObject = null;
+  $('luz').hidden = true;
+  if (wake) wake.release().catch(() => {});
+  wake = null;
+  $('iniciar').textContent = 'Iniciar câmera';
+  $('iniciar').classList.remove('ativo');
+  showState();
+}
+async function restart() { // troca de câmera, resolução ou microfone
+  if (!id || starting) return;
+  starting = true;
+  try {
+    await openCamera();
+    for (const v of [...peers.keys()]) await call(v);
+  } catch (e) { stop(); fail(e); }
+  starting = false;
+}
+function fail(e) {
+  $('erro').textContent = {
+    NotAllowedError: 'Câmera bloqueada. Toque no menu da barra de endereço > Ajustes do Site e permita a câmera.',
+    OverconstrainedError: 'Esta câmera não aceita essa configuração. Escolha outra resolução.',
+    NotReadableError: 'A câmera está em uso por outro app. Feche-o e tente de novo.',
+  }[e.name] || `Não foi possível abrir a câmera (${e.message}).`;
+}
+async function keepAwake() {
+  try { wake = await navigator.wakeLock.request('screen'); } catch { /* sem suporte */ }
+}
+function showState() {
+  const live = [...peers.values()].some((p) => p.pc.connectionState === 'connected');
+  $('sinal').textContent = live ? 'No OBS' : id ? 'Aguardando o OBS' : 'Parado';
+  $('sinal').classList.toggle('ao-vivo', live);
+  if (!live) $('dados').textContent = '';
+}
+
+$('iniciar').onclick = () => (id ? stop() : start());
+$('camera').onchange = restart;
+for (const k of ['res', 'fps', 'taxa']) $(k).onchange = () => {
+  localStorage.setItem(k, $(k).value);
+  if (k === 'taxa') peers.forEach((p) => tune(p.pc)); else restart();
+};
+$('mic').onclick = () => { micOn = !micOn; $('mic').setAttribute('aria-pressed', micOn); restart(); };
+$('luz').onclick = async () => {
+  const on = $('luz').getAttribute('aria-pressed') !== 'true';
+  try {
+    await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: on }] });
+    $('luz').setAttribute('aria-pressed', on);
+  } catch { $('luz').hidden = true; }
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !id) return;
+  keepAwake();
+  if (!stream || stream.getVideoTracks()[0].readyState === 'ended') restart();
+});
+addEventListener('pagehide', () => id && navigator.sendBeacon(api('bye')));
+
+setInterval(async () => {
+  const p = [...peers.values()].find((x) => x.pc.connectionState === 'connected');
+  if (!p) return;
+  let out, rtt;
+  (await p.pc.getStats()).forEach((s) => {
+    if (s.type === 'outbound-rtp' && s.kind === 'video') out = s;
+    if (s.type === 'candidate-pair' && s.nominated && s.currentRoundTripTime != null) rtt = s.currentRoundTripTime;
+  });
+  if (!out) return;
+  if (p.last) {
+    const mbps = (out.bytesSent - p.last.bytesSent) * 8 / (out.timestamp - p.last.timestamp) / 1000;
+    $('dados').textContent = [
+      out.frameWidth && `${out.frameWidth}×${out.frameHeight}`,
+      `${Math.round(out.framesPerSecond || 0)} fps`, `${mbps.toFixed(1)} Mbps`,
+      rtt != null && `rede ${Math.round(rtt * 1000)} ms`,
+    ].filter(Boolean).join(' · ');
+  }
+  p.last = out;
+}, 1000);
+</script>
+</html>

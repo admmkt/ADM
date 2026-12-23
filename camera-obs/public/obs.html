@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Câmera OBS – receptor</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  video { width: 100vw; height: 100vh; object-fit: contain; display: block; }
+  video.vazio { visibility: hidden; }
+  body.preencher video { object-fit: cover; }
+  body.espelhar video { transform: scaleX(-1); }
+</style>
+<video id="v" class="vazio" autoplay playsinline></video>
+<script>
+// Opções na URL: ?buffer=100 (ms, mais estável), &preencher=1, &espelhar=1
+const opt = new URLSearchParams(location.search);
+const buffer = Math.min(4000, Math.max(0, Number(opt.get('buffer')) || 0));
+for (const c of ['preencher', 'espelhar']) if (opt.get(c) === '1') document.body.classList.add(c);
+
+const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+const video = document.getElementById('v');
+let pc = null, session = null, early = [], retry = null;
+
+const send = (msg) => fetch(`/send?id=${id}`, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(msg),
+}).catch(() => {});
+
+function close() {
+  clearTimeout(retry);
+  if (pc) { pc.onconnectionstatechange = pc.onicecandidate = pc.ontrack = null; pc.close(); }
+  pc = null; session = null; early = [];
+  video.srcObject = null;
+  video.classList.add('vazio');
+}
+function askAgain(ms) {
+  clearTimeout(retry);
+  retry = setTimeout(() => send({ type: 'hello' }), ms);
+}
+
+async function onOffer(msg) {
+  close();
+  session = msg.session;
+  const me = pc = new RTCPeerConnection();
+  me.onicecandidate = (e) => e.candidate && send({ type: 'ice', session: msg.session, candidate: e.candidate.toJSON() });
+  me.ontrack = (e) => {
+    // Buffer mínimo = menor atraso possível
+    if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = buffer;
+    if ('playoutDelayHint' in e.receiver) e.receiver.playoutDelayHint = buffer / 1000;
+    if (video.srcObject !== e.streams[0]) video.srcObject = e.streams[0];
+    video.classList.remove('vazio');
+    video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
+  };
+  me.onconnectionstatechange = () => {
+    if (me.connectionState === 'connected') clearTimeout(retry);
+    if (me.connectionState === 'disconnected') askAgain(2000);
+    if (me.connectionState === 'failed') askAgain(0);
+  };
+  await me.setRemoteDescription({ type: 'offer', sdp: msg.sdp });
+  await me.setLocalDescription();
+  if (me !== pc) return;
+  send({ type: 'answer', session, sdp: me.localDescription.sdp });
+  for (const c of early.splice(0)) me.addIceCandidate(c).catch(() => {});
+}
+
+function onMessage(msg) {
+  if (msg.type === 'phone-ready') send({ type: 'hello' });
+  else if (msg.type === 'phone-gone' || msg.type === 'stop') close();
+  else if (msg.type === 'offer') onOffer(msg).catch((e) => { console.error(e); askAgain(1000); });
+  else if (msg.type === 'ice' && msg.session === session && pc) {
+    if (pc.remoteDescription && pc.localDescription) pc.addIceCandidate(msg.candidate).catch(() => {});
+    else early.push(msg.candidate);
+  }
+}
+
+(async () => {
+  let first = true;
+  for (;;) {
+    try {
+      const wait = fetch(`/poll?id=${id}`);
+      if (first) { first = false; setTimeout(() => send({ type: 'hello' }), 200); }
+      const r = await wait;
+      if (!r.ok) throw new Error(r.status);
+      (await r.json()).forEach(onMessage);
+    } catch {
+      first = true; // servidor reiniciou: apresenta-se de novo
+      await new Promise((ok) => setTimeout(ok, 1000));
+    }
+  }
+})();
+addEventListener('pagehide', () => navigator.sendBeacon(`/bye?id=${id}`));
+</script>
+</html>

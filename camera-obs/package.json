@@ -1,0 +1,17 @@
+{
+  "name": "camera-obs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Usa a câmera do celular no OBS pelo Wi-Fi, com baixa latência (WebRTC)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "qrcode-terminal": "^0.12.0",
+    "selfsigned": "^2.4.1"
+  }
+}
