@@ -130,3 +130,29 @@ test('cópia de segurança: aceita versões antigas e recusa arquivos errados', 
   assert.equal(lida.cliente.complemento, '');
   for (const ruim of [null, [], {}, { contratos: 'x' }, { contratos: [{}] }, { contratos: [{ ...c, id: '"><b' }] }, { contratos: [c, c] }]) assert.equal(M.lerCopia(ruim), null);
 });
+
+test('texto colado é separado em itens', () => {
+  const garagem = `Execução de cobertura para 1 vaga de garagem.
+
+Fornecimento e instalação de testeiras em chapa galvanizada com espessura de 1,5 mm, em todo o perímetro da vaga, nas dimensões de 5.000 x 2.500 mm. Perfil da testeira com dobras de 20 x 70 x 300 x 130 x 100 x 30 mm.
+
+Colunas de sustentação em tubo quadrado de 80 x 80 mm, com parede de 2,0 mm de espessura.
+
+Fixação das colunas ao piso por meio de 4 sapatas metálicas de 150 x 150 mm, com 1/4" de espessura.
+
+Cada sapata contará com 4 bengalas de ancoragem de 600 mm de comprimento, chumbadas no piso.
+
+Cobertura em telhas termoacústicas tipo forro, com pintura eletrostática em acabamento amadeirado.
+
+Pintura das estruturas metálicas em esmalte sintético Suvinil, na cor marrom tabaco.`;
+  const sete = garagem.split('\n\n');
+  assert.equal(sete.length, 7);
+  assert.deepEqual(M.separarItens(garagem), sete);
+  assert.deepEqual(M.separarItens(garagem.replaceAll('\n', '\r\n')), sete);
+  assert.deepEqual(M.separarItens(garagem.replaceAll('\n\n', '\n')), sete);
+  assert.deepEqual(M.separarItens('• Um\n•Dois\n- Três\n4. Quatro\n5) Cinco'), ['Um', 'Dois', 'Três', 'Quatro', 'Cinco']);
+  assert.deepEqual(M.separarItens('Tubo de\n80 x 80 mm com\nparede fina.\nPintura branca'), ['Tubo de 80 x 80 mm com parede fina.', 'Pintura branca']);
+  assert.deepEqual(M.separarItens('Esmalte sintético\nSuvinil marrom.\n\nTelhas'), ['Esmalte sintético Suvinil marrom.', 'Telhas']);
+  assert.deepEqual(M.separarItens('2.500 mm de vão'), ['2.500 mm de vão']);
+  assert.deepEqual(M.separarItens('  \n '), []);
+});

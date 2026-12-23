@@ -14,6 +14,6 @@ npm run dist   # gera dist/Editor-de-Contratos.exe
 - `empresa.local.json` (opcional, fora do repositório): dados da empresa que já vêm preenchidos no `.exe`.
   Chaves: `nome`, `cnpj`, `telefone`, `email`, `endereco`, `bairro`, `cidade`, `uf`. Sem ele, o app pede os dados na primeira abertura.
 
-A busca de endereço usa o ViaCEP e envia somente o CEP.
+A busca de endereço usa o ViaCEP (ou o BrasilAPI, se o primeiro falhar) e envia somente o CEP.
 
 Os contratos ficam só no computador, em `%APPDATA%\Editor de Contratos\contratos.json`. A tela inicial tem botões para fazer e restaurar cópia de segurança.

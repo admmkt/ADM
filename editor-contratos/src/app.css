@@ -56,7 +56,7 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; min-height:
 .opcoes { display: flex; flex-wrap: wrap; gap: 8px 18px; grid-column: span 6; }
 .dica { color: var(--suave); font-size: 14px; }
 .grade > .dica { grid-column: span 6; margin-top: -4px; }
-.grade > .aviso-cep { grid-column: span 4; align-self: end; margin: 0; min-height: 38px; display: flex; align-items: center; }
+.pesquisar { grid-column: span 3; align-self: end; justify-self: start; }
 .dica.erro { color: var(--erro); }
 .bloco { grid-column: span 6; padding: 12px; background: #fff; border: 1px solid var(--linha); border-radius: 8px; }
 .bloco .barra { display: flex; align-items: center; gap: 2px; margin-bottom: 6px; }
@@ -77,6 +77,9 @@ dialog::backdrop { background: rgb(29 39 48 / .45); }
 dialog h2 { font-size: 19px; margin-bottom: 8px; }
 dialog .texto { white-space: pre-line; overflow-wrap: anywhere; }
 dialog ul { margin: 10px 0 0; padding-left: 20px; }
+#colado { max-height: 200px; }
+#colado-itens { max-height: 220px; overflow-y: auto; margin: 12px 0 0; padding-left: 26px; font-size: 14px; }
+#colado-itens li { margin-bottom: 6px; }
 dialog .grade { margin-top: 14px; }
 .acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
 

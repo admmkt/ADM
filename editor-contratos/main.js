@@ -90,23 +90,36 @@ ipcMain.handle('guardar-atuais', (_ev, dados) => {
   }
 });
 
-// Só o CEP é enviado ao ViaCEP.
+// Só o CEP é enviado. O segundo serviço entra quando o primeiro não responde.
+const SERVICOS_CEP = [
+  {
+    nome: 'ViaCEP',
+    url: (d) => `https://viacep.com.br/ws/${d}/json/`,
+    ler: (j) => !j.erro && { rua: j.logradouro, bairro: j.bairro, cidade: j.localidade, uf: j.uf },
+  },
+  {
+    nome: 'BrasilAPI',
+    url: (d) => `https://brasilapi.com.br/api/cep/v1/${d}`,
+    ler: (j) => ({ rua: j.street, bairro: j.neighborhood, cidade: j.city, uf: j.state }),
+  },
+];
+
 ipcMain.handle('buscar-cep', async (_ev, cep) => {
   const d = String(cep).replace(/\D/g, '');
   if (d.length !== 8) return { erro: 'nao-encontrado' };
-  // A conexão pode cair no meio: tenta até três vezes antes de desistir.
-  for (let tentativa = 1; tentativa <= 3; tentativa++) {
+  for (const servico of [...SERVICOS_CEP, SERVICOS_CEP[0]]) {
     try {
-      const r = await net.fetch(`https://viacep.com.br/ws/${d}/json/`, { signal: AbortSignal.timeout(5000) });
+      const r = await net.fetch(servico.url(d), { signal: AbortSignal.timeout(4500) });
+      if (r.status === 404) return { erro: 'nao-encontrado' };
       if (r.ok) {
-        const j = await r.json();
-        if (j.erro || !j.localidade) return { erro: 'nao-encontrado' };
-        return { rua: j.logradouro || '', bairro: j.bairro || '', cidade: j.localidade, uf: j.uf || '' };
+        const e = servico.ler(await r.json());
+        if (!e || !e.cidade) return { erro: 'nao-encontrado' };
+        return { rua: e.rua || '', bairro: e.bairro || '', cidade: e.cidade, uf: e.uf || '' };
       }
+      console.error(`Busca de CEP, ${servico.nome}: resposta ${r.status}`);
     } catch (e) {
-      console.error(`Busca de CEP, tentativa ${tentativa}:`, e.message);
+      console.error(`Busca de CEP, ${servico.nome}:`, e.message);
     }
-    if (tentativa < 3) await new Promise((ok) => { setTimeout(ok, 600 * tentativa); });
   }
   return { erro: 'sem-resposta' };
 });

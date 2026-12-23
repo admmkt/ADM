@@ -126,7 +126,7 @@
   const camposEndereco = (k, origem = c, comCep = true) => {
     const p = k ? `${k}.` : '';
     return (comCep ? campo(`${p}cep`, 'CEP', { col: 2, mascara: 'cep', dica: '00.000-000', origem, extra: 'inputmode="numeric"' })
-      + `<p class="dica aviso-cep c4" data-cep="${k}" role="status">Digite o CEP para preencher o endereço.</p>` : '')
+      + `<button type="button" class="pesquisar" data-acao="pesquisar-cep" data-k-endereco="${k}">Pesquisar CEP</button><p class="dica" data-cep="${k}" role="status">Digite o CEP para preencher o endereço.</p>` : '')
       + campo(`${p}endereco`, 'Rua e número', { dica: 'Rua das Flores, nº 100', origem })
       + (comCep ? campo(`${p}complemento`, 'Complemento (opcional)', { col: 3, dica: 'Apto 101, Bloco B', origem }) : '')
       + campo(`${p}bairro`, 'Bairro', { col: comCep ? 3 : 6, origem })
@@ -158,7 +158,7 @@
         + '<p class="dica">As medidas entram na descrição onde estiver escrito {medidas}.</p>'
         + c.servico.itens.map((x, i) => `<div class="bloco"><div class="barra"><strong>${x.tipo === 'titulo' ? 'Subtítulo' : `Item ${c.servico.itens.slice(0, i + 1).filter((y) => y.tipo === 'item').length}`}</strong>${mover('mover-item', i, c.servico.itens.length)}${botao('tirar-item', i, 'Remover')}</div>`
           + `<textarea data-k="servico.itens.${i}.texto" data-campo="item.${i}" aria-label="Texto do item">${esc(x.texto)}</textarea></div>`).join('')
-        + '<div class="botoes"><button type="button" data-acao="mais-item">Adicionar item</button><button type="button" data-acao="mais-subtitulo">Adicionar subtítulo</button><button type="button" data-acao="salvar-servico">Salvar para usar de novo</button></div>'),
+        + '<div class="botoes"><button type="button" data-acao="colar-descricao">Colar descrição completa</button><button type="button" data-acao="mais-item">Adicionar item</button><button type="button" data-acao="mais-subtitulo">Adicionar subtítulo</button><button type="button" data-acao="salvar-servico">Salvar para usar de novo</button></div>'),
       secao('Valor e pagamento', campo('valor', 'Valor total (R$)', { mascara: 'moeda', dica: '0,00', extra: 'inputmode="decimal"' })
         + '<p class="dica" id="extenso"></p>'
         + c.parcelas.map((x, i) => `<div class="bloco"><div class="barra"><strong>${esc(Modelo.nomeParcela(x, i, n))}</strong><label class="marca"><input type="checkbox" data-k="parcelas.${i}.paga" ${x.paga ? 'checked' : ''}>Paga</label>${botao('tirar-parcela', i, 'Remover')}</div><div class="grade">`
@@ -256,17 +256,25 @@
 
   /* ---------- Busca por CEP ---------- */
   const preenchidos = new WeakMap(); // endereço -> { cep, endereco, bairro } postos pela última busca
-  async function buscarCep(k) {
+  async function buscarCep(k, pedido) {
     const contrato = c;
     const o = c[k];
     const cep = o.cep;
     const antes = preenchidos.get(o) || {};
-    if (cep.replace(/\D/g, '').length !== 8 || antes.cep === cep) return;
-    preenchidos.set(o, { ...antes, cep });
     const avisar = (t, erro) => {
       const el = $(`#form [data-cep="${k}"]`);
       if (el) { el.textContent = t; el.classList.toggle('erro', !!erro); }
     };
+    if (cep.replace(/\D/g, '').length !== 8) {
+      if (pedido) {
+        avisar('Digite os 8 números do CEP.', true);
+        $(`#form [data-k="${k}.cep"]`).focus();
+      }
+      return;
+    }
+    // Ao digitar, não repete a busca do mesmo CEP; pelo botão, sempre busca.
+    if (antes.cep === cep && !pedido) return;
+    preenchidos.set(o, { ...antes, cep });
     avisar('Buscando o endereço…');
     const r = await window.api.buscarCep(cep);
     // Enquanto buscava, a pessoa pode ter trocado de contrato, de cliente ou de CEP.
@@ -287,11 +295,47 @@
     for (const x of ['endereco', 'bairro', 'cidade', 'uf']) $(`#form [data-k="${k}.${x}"]`).value = o[x];
     avisar(mantidos.length ? `Confira: pelo CEP é ${[r.rua, r.bairro].filter(Boolean).join(', ')}.`
       : r.rua ? 'Endereço preenchido. Complete com o número.' : 'Este CEP só informa a cidade. Digite a rua e o bairro.', mantidos.length);
-    if (document.activeElement.dataset.k === `${k}.cep`) {
+    if (document.activeElement.dataset.k === `${k}.cep` || document.activeElement.dataset.kEndereco === k) {
       const rua = $(`#form [data-k="${k}.endereco"]`);
       rua.focus();
       rua.setSelectionRange(rua.value.length, rua.value.length);
     }
+    mudou();
+  }
+
+  /* ---------- Descrição colada ---------- */
+  const comoItens = (textos) => textos.map((texto) => ({ tipo: 'item', texto }));
+  $('#form').addEventListener('paste', (ev) => {
+    const el = ev.target;
+    const i = Number(el.dataset.campo?.match(/^item\.(\d+)$/)?.[1]);
+    if (Number.isNaN(i) || c.servico.itens[i].tipo !== 'item') return;
+    const partes = Modelo.separarItens(ev.clipboardData.getData('text/plain'));
+    if (partes.length < 2) return;
+    ev.preventDefault();
+    partes[0] = el.value.slice(0, el.selectionStart) + partes[0];
+    partes[partes.length - 1] += el.value.slice(el.selectionEnd);
+    c.servico.itens.splice(i, 1, ...comoItens(partes));
+    desenharForm();
+    mudou();
+    irPara(`item.${i + partes.length - 1}`);
+  });
+  async function colarDescricao() {
+    const espera = perguntar('Colar descrição completa', '<label class="campo"><span>Cole o texto. Cada parágrafo vira um item.</span><textarea id="colado" rows="7"></textarea></label><ol id="colado-itens"></ol>',
+      [['', 'Cancelar'], ['somar', 'Adicionar ao que já existe'], ['trocar', 'Substituir a descrição', 'principal']]);
+    const area = $('#colado');
+    const mostrar = () => {
+      const itens = Modelo.separarItens(area.value);
+      $('#colado-itens').innerHTML = itens.map((t) => `<li>${esc(t)}</li>`).join('');
+      for (const b of document.querySelectorAll('#dlg .acoes button:not([value=""])')) b.disabled = !itens.length;
+    };
+    area.oninput = mostrar;
+    mostrar();
+    area.focus();
+    const r = await espera;
+    if (!r) return;
+    const itens = comoItens(Modelo.separarItens(area.value));
+    c.servico.itens = r === 'trocar' ? itens : [...c.servico.itens, ...itens];
+    desenharForm();
     mudou();
   }
 
@@ -469,6 +513,8 @@
     voltar: irLista,
     empresa: () => editarEmpresa(),
     pdf: gerarPdf,
+    'colar-descricao': colarDescricao,
+    'pesquisar-cep': (b) => buscarCep(b.dataset.kEndereco, true),
     'fazer-copia': fazerCopia,
     'restaurar-copia': restaurarCopia,
     imprimir,

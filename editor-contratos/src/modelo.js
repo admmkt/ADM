@@ -49,6 +49,26 @@ const Modelo = (() => {
     };
   }
 
+  /* Separa um texto colado em itens: cada parágrafo, marcador ou linha de lista vira um. */
+  function separarItens(texto) {
+    const linhas = String(texto).replace(/\r\n?/g, '\n').replace(/[\u00a0\t]/g, ' ').trim().split('\n').map((l) => l.trim());
+    const temVazias = linhas.includes('');
+    const marcador = /^(?:[•·●▪◦‣]\s*|[-–—*]\s+|\d{1,2}[.)]\s+|[a-z]\)\s+)/i;
+    const itens = [];
+    let novo = true;
+    for (const linha of linhas) {
+      if (!linha) { novo = true; continue; }
+      const limpa = linha.replace(marcador, '');
+      const anterior = itens.at(-1) || '';
+      // Linha quebrada no meio da frase (comum ao copiar de PDF) continua o item anterior.
+      const continua = !novo && limpa === linha && !/[.;:!?]$/.test(anterior) && (temVazias || !/^\p{Lu}/u.test(linha));
+      if (continua) itens[itens.length - 1] = `${anterior} ${linha}`;
+      else if (limpa) itens.push(limpa);
+      novo = false;
+    }
+    return itens;
+  }
+
   /* Completa contratos de versões anteriores com os campos que ainda não existiam. */
   function completar(x) {
     const n = novoContrato(null);
@@ -277,6 +297,6 @@ const Modelo = (() => {
 
   const nomeArquivo = (c) => `${['Contrato', c.cliente.nome, c.servico.nome].map((t) => t.replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ').trim()).filter(Boolean).join(' - ')}.pdf`;
 
-  return { EMPRESA_VAZIA, GALPAO, copia, novoContrato, completar, lerCopia, nomeParcela, somaParcelas, faltaReceber, podeDividir, dividir, usaMedidas, cidadeUf, semAcento, porCliente, blocos, pendencias, nomeArquivo };
+  return { EMPRESA_VAZIA, GALPAO, copia, novoContrato, completar, lerCopia, separarItens, nomeParcela, somaParcelas, faltaReceber, podeDividir, dividir, usaMedidas, cidadeUf, semAcento, porCliente, blocos, pendencias, nomeArquivo };
 })();
 if (typeof module !== 'undefined') module.exports = Modelo;
