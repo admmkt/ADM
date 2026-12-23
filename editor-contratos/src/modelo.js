@@ -49,6 +49,32 @@ const Modelo = (() => {
     };
   }
 
+  /* Completa contratos de versões anteriores com os campos que ainda não existiam. */
+  function completar(x) {
+    const n = novoContrato(null);
+    const r = { ...n, ...x };
+    for (const k of ['empresa', 'cliente', 'obra', 'servico', 'prazo', 'garantia']) r[k] = { ...n[k], ...x[k] };
+    return r;
+  }
+
+  /* Confere o conteúdo de uma cópia de segurança. Devolve os dados prontos para uso ou null. */
+  function lerCopia(d) {
+    const objeto = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+    const itens = (l) => Array.isArray(l) && l.every((i) => objeto(i) && typeof i.texto === 'string');
+    const contrato = (x) => objeto(x) && /^[\w-]+$/.test(x.id) && Number.isFinite(x.alterado) && objeto(x.cliente)
+      && typeof x.cliente.nome === 'string' && typeof x.cliente.documento === 'string' && objeto(x.obra)
+      && objeto(x.servico) && typeof x.servico.nome === 'string' && itens(x.servico.itens)
+      && Array.isArray(x.parcelas) && x.parcelas.every(objeto);
+    if (!objeto(d) || !Array.isArray(d.contratos) || !d.contratos.every(contrato)) return null;
+    if (new Set(d.contratos.map((x) => x.id)).size !== d.contratos.length) return null;
+    const servicos = Array.isArray(d.servicos) ? d.servicos.filter((s) => objeto(s) && typeof s.nome === 'string' && itens(s.itens)) : [];
+    return {
+      empresa: objeto(d.empresa) ? { ...EMPRESA_VAZIA, ...d.empresa } : null,
+      servicos: servicos.length ? servicos : [copia(GALPAO)],
+      contratos: d.contratos.map(completar),
+    };
+  }
+
   const nomeParcela = (p, i, total) => p.nome || (total === 1 ? 'Pagamento único' : i === 0 ? 'Entrada' : `${i + 1}ª parcela`);
   const somaParcelas = (c) => c.parcelas.reduce((s, p) => s + (p.valor || 0), 0);
   const somaPagas = (c) => c.parcelas.reduce((s, p) => s + (p.paga ? p.valor || 0 : 0), 0);
@@ -251,6 +277,6 @@ const Modelo = (() => {
 
   const nomeArquivo = (c) => `${['Contrato', c.cliente.nome, c.servico.nome].map((t) => t.replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ').trim()).filter(Boolean).join(' - ')}.pdf`;
 
-  return { EMPRESA_VAZIA, GALPAO, copia, novoContrato, nomeParcela, somaParcelas, faltaReceber, podeDividir, dividir, usaMedidas, cidadeUf, semAcento, porCliente, blocos, pendencias, nomeArquivo };
+  return { EMPRESA_VAZIA, GALPAO, copia, novoContrato, completar, lerCopia, nomeParcela, somaParcelas, faltaReceber, podeDividir, dividir, usaMedidas, cidadeUf, semAcento, porCliente, blocos, pendencias, nomeArquivo };
 })();
 if (typeof module !== 'undefined') module.exports = Modelo;

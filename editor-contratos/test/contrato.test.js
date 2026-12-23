@@ -118,3 +118,15 @@ test('complemento aparece no contrato só quando preenchido', () => {
   assert.ok(t.includes('Rua B, 2, Apto 101, Contagem/MG'));
   assert.ok(t.includes('Rua C, 3, Fundos, Bairro Sul, Betim/MG'));
 });
+
+test('cópia de segurança: aceita versões antigas e recusa arquivos errados', () => {
+  const c = preenchido();
+  const ida = JSON.parse(JSON.stringify({ empresa, servicos: [M.GALPAO], contratos: [c] }));
+  assert.deepEqual(M.lerCopia(ida).contratos, [c]);
+  delete ida.contratos[0].situacao;
+  delete ida.contratos[0].cliente.complemento;
+  const lida = M.lerCopia(ida).contratos[0];
+  assert.equal(lida.situacao, 'andamento');
+  assert.equal(lida.cliente.complemento, '');
+  for (const ruim of [null, [], {}, { contratos: 'x' }, { contratos: [{}] }, { contratos: [{ ...c, id: '"><b' }] }, { contratos: [c, c] }]) assert.equal(M.lerCopia(ruim), null);
+});

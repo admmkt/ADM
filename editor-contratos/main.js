@@ -53,6 +53,43 @@ ipcMain.on('salvar', (ev, dados) => {
 
 ipcMain.handle('carregar', () => carregar());
 
+ipcMain.handle('fazer-copia', async (_ev, dados, nome) => {
+  const { canceled, filePath } = await dialog.showSaveDialog(janela, {
+    title: 'Salvar cópia de segurança',
+    defaultPath: path.join(app.getPath('documents'), nome),
+    filters: [{ name: 'Cópia de segurança', extensions: ['json'] }],
+  });
+  if (canceled || !filePath) return { cancelado: true };
+  try {
+    fs.writeFileSync(filePath, JSON.stringify(dados, null, 2));
+    return { caminho: filePath };
+  } catch (e) {
+    return { erro: e.message };
+  }
+});
+
+ipcMain.handle('abrir-copia', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog(janela, {
+    title: 'Escolher cópia de segurança',
+    defaultPath: app.getPath('documents'),
+    properties: ['openFile'],
+    filters: [{ name: 'Cópia de segurança', extensions: ['json', 'bak'] }],
+  });
+  if (canceled || !filePaths.length) return { cancelado: true };
+  return { dados: lerJson(filePaths[0]), nome: path.basename(filePaths[0]) };
+});
+
+// Guarda os contratos atuais antes de a restauração os substituir.
+ipcMain.handle('guardar-atuais', (_ev, dados) => {
+  try {
+    const destino = path.join(app.getPath('userData'), `antes-de-restaurar-${Date.now()}.json`);
+    fs.writeFileSync(destino, JSON.stringify(dados, null, 2));
+    return { caminho: destino };
+  } catch (e) {
+    return { erro: e.message };
+  }
+});
+
 // Só o CEP é enviado ao ViaCEP.
 ipcMain.handle('buscar-cep', async (_ev, cep) => {
   const d = String(cep).replace(/\D/g, '');

@@ -16,4 +16,4 @@ npm run dist   # gera dist/Editor-de-Contratos.exe
 
 A busca de endereço usa o ViaCEP e envia somente o CEP.
 
-Os contratos ficam só no computador, em `%APPDATA%\Editor de Contratos\contratos.json`.
+Os contratos ficam só no computador, em `%APPDATA%\Editor de Contratos\contratos.json`. A tela inicial tem botões para fazer e restaurar cópia de segurança.

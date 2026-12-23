@@ -5,12 +5,7 @@
 
   const inicio = await window.api.carregar();
   const dados = { empresa: null, servicos: [Modelo.copia(Modelo.GALPAO)], contratos: [], ...inicio.dados };
-  // Campos que não existiam nas versões anteriores.
-  for (const x of dados.contratos) {
-    x.situacao ||= 'andamento';
-    x.cliente.complemento ??= '';
-    x.obra.complemento ??= '';
-  }
+  dados.contratos = dados.contratos.map(Modelo.completar);
   const primeiraVez = !dados.empresa;
   dados.empresa = dados.empresa || { ...Modelo.EMPRESA_VAZIA, ...inicio.empresaPadrao };
   let c = null; // contrato aberto
@@ -404,6 +399,33 @@
     if (r.erro) await perguntar('Não foi possível imprimir', esc(r.erro));
   }
 
+  /* ---------- Cópia de segurança ---------- */
+  const quantos = (n) => (n === 1 ? '1 contrato' : `${n} contratos`);
+  async function fazerCopia() {
+    const r = await window.api.fazerCopia(dados, `Copia-dos-Contratos-${Util.hoje()}.json`);
+    if (r.erro) await perguntar('A cópia não foi feita', esc(r.erro));
+    else if (r.caminho) await perguntar('Cópia de segurança feita', `${quantos(dados.contratos.length)} em:\n${esc(r.caminho)}\n\nGuarde este arquivo fora do computador, em um pen drive ou no Google Drive.`);
+  }
+  async function restaurarCopia() {
+    const r = await window.api.abrirCopia();
+    if (r.cancelado) return;
+    const novos = Modelo.lerCopia(r.dados);
+    if (!novos) { await perguntar('Este arquivo não serve', `“${esc(r.nome)}” não é uma cópia de segurança dos contratos, ou está danificado. Nada foi alterado.`); return; }
+    if (!await perguntar('Restaurar esta cópia?', `“${esc(r.nome)}” tem ${quantos(novos.contratos.length)}. No app há ${quantos(dados.contratos.length)} agora, e tudo será trocado pelo que está na cópia.\n\nO app guarda os contratos atuais antes de trocar.`, [['', 'Cancelar'], ['ok', 'Restaurar cópia', 'principal']])) return;
+    const guardado = await window.api.guardarAtuais(dados);
+    if (guardado.erro) { await perguntar('A cópia não foi restaurada', `Não foi possível guardar os contratos atuais, então nada foi alterado.\n${esc(guardado.erro)}`); return; }
+    const antes = { ...dados };
+    Object.assign(dados, novos, { empresa: novos.empresa || dados.empresa });
+    if (!gravar()) {
+      Object.assign(dados, antes);
+      await perguntar('A cópia não foi restaurada', esc($('#situacao').textContent));
+      return;
+    }
+    $('#busca').value = '';
+    desenharLista();
+    await perguntar('Cópia restaurada', `${quantos(dados.contratos.length)} no app. Os que estavam antes foram guardados em:\n${esc(guardado.caminho)}`);
+  }
+
   /* ---------- Ações dos botões ---------- */
   const trocar = (lista, i, d) => { [lista[i], lista[i + d]] = [lista[i + d], lista[i]]; };
   const mudarLista = (fn, foco) => (b) => {
@@ -447,6 +469,8 @@
     voltar: irLista,
     empresa: () => editarEmpresa(),
     pdf: gerarPdf,
+    'fazer-copia': fazerCopia,
+    'restaurar-copia': restaurarCopia,
     imprimir,
     'salvar-servico': salvarServico,
     'mais-item': mudarLista(() => c.servico.itens.push({ tipo: 'item', texto: '' }), () => `item.${c.servico.itens.length - 1}`),
