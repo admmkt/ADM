@@ -127,7 +127,8 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; min-height:
 @media (max-width: 1240px) {
   .colunas { grid-template-columns: minmax(400px, 460px) 1fr; }
   #secoes { display: none; }
-  #tela-lista { grid-template-columns: 224px 1fr; }
+  #tela-lista { grid-template-columns: 240px 1fr; }
+  .lateral { padding-inline: 14px; }
   .lista-area { padding-inline: 20px; }
   .abrir { grid-template-columns: 1fr auto auto; padding-right: 6px; }
   .linha-contrato .discreto { padding: 0 5px; }
