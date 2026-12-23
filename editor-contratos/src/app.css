@@ -57,7 +57,8 @@ main { height: 100%; }
 /* Lista: barra lateral fixa e contratos à direita. */
 #tela-lista { display: grid; grid-template-columns: 252px 1fr; gap: 6px; padding: 14px 0 14px 14px; }
 .lateral { display: flex; flex-direction: column; gap: 8px; padding: 22px 18px; overflow-y: auto; }
-.lateral .produto { margin: 14px 0 18px; padding-top: 14px; border-top: 1px solid var(--linha); font-weight: 600; }
+.produto svg { width: 34px; height: 34px; flex: none; }
+.lateral .produto { display: flex; align-items: center; gap: 10px; margin: 14px 0 18px; padding-top: 14px; border-top: 1px solid var(--linha); font-weight: 600; }
 .lateral button { text-align: left; }
 .lateral .principal { min-height: 44px; margin-bottom: 12px; }
 .lateral .base { margin-top: auto; }
