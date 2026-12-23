@@ -128,6 +128,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--realce); outline
 input[data-mascara]:not([data-mascara=""]), input[type=date] { font-family: var(--mono); font-size: 14.5px; }
 input::placeholder, textarea::placeholder { color: var(--suave); opacity: .85; }
 textarea { display: block; resize: vertical; field-sizing: content; min-height: 62px; max-height: 320px; }
+textarea[data-k$=".quando"] { min-height: 40px; resize: none; }
 input[type=checkbox], input[type=radio] { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--ambar); }
 .marca { display: flex; align-items: center; gap: 8px; grid-column: span 6; }
 .opcoes { display: flex; flex-wrap: wrap; gap: 8px 18px; grid-column: span 6; }
@@ -140,6 +141,8 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; min-height:
 .bloco .barra strong { flex: 1; font-size: 14px; font-weight: 600; }
 .bloco .barra button { min-height: 32px; font-size: 14px; }
 .barra .icone { width: 32px; padding: 0; }
+#parcelas { grid-column: span 6; display: grid; gap: 12px; }
+#parcelas:empty { display: none; }
 .botoes { grid-column: span 6; display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 1240px) {
   .colunas { grid-template-columns: minmax(400px, 460px) 1fr; }

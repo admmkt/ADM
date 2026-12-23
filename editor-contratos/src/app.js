@@ -89,7 +89,7 @@
           <button class="discreto" data-acao="excluir" data-id="${x.id}">Excluir</button>
           <div class="controle">
             <label>Situação ${seletorSituacao(x, `data-situacao="${x.id}"`)}</label>
-            ${x.parcelas.map((p, i) => (p.valor ? `<label class="marca"><input type="checkbox" data-paga="${x.id}" data-i="${i}" ${p.paga ? 'checked' : ''}>${esc(Modelo.nomeParcela(p, i, x.parcelas.length))} R$ ${Util.moeda(p.valor)}</label>` : '')).join('')}
+            ${x.parcelas.map((p, i) => (p.valor ? `<label class="marca"><input type="checkbox" data-paga="${x.id}" data-i="${i}" ${p.paga ? 'checked' : ''}>${esc(Modelo.nomeParcela(x, i))} R$ ${Util.moeda(p.valor)}</label>` : '')).join('')}
             ${x.valor ? `<span class="falta ${Modelo.faltaReceber(x) ? '' : 'ok'}">${Modelo.faltaReceber(x) ? `Falta receber R$ ${Util.moeda(Modelo.faltaReceber(x))}` : 'Tudo recebido'}</span>` : ''}
           </div>
         </div>`).join('')}
@@ -153,9 +153,26 @@
   const mover = (acao, i, total) => `<button type="button" class="discreto icone" data-acao="${acao}" data-i="${i}" data-d="-1" aria-label="Subir" title="Subir" ${i === 0 ? 'disabled' : ''}>↑</button>`
     + `<button type="button" class="discreto icone" data-acao="${acao}" data-i="${i}" data-d="1" aria-label="Descer" title="Descer" ${i === total - 1 ? 'disabled' : ''}>↓</button>`;
 
+  const caixaPaga = (i) => `<label class="marca"><input type="checkbox" data-k="parcelas.${i}.paga" ${c.parcelas[i].paga ? 'checked' : ''}>Paga</label>`;
+  /* A lista é redesenhada sozinha, para não atrapalhar quem está em outro campo. */
+  function desenharParcelas() {
+    $('#parcelas').innerHTML = c.parcelas.map((x, i) => (x.entrada ? '' : `<div class="bloco"><div class="barra"><strong>${esc(Modelo.nomeParcela(c, i))}</strong>${caixaPaga(i)}${botao('tirar-parcela', i, 'Remover')}</div><div class="grade">`
+      + campo(`parcelas.${i}.valor`, 'Valor (R$)', { col: 2, mascara: 'moeda', dica: '0,00', ir: `parcela.${i}`, extra: 'inputmode="decimal"' })
+      + campo(`parcelas.${i}.quando`, 'Quando será pago', { col: 4, area: true, dica: 'na finalização da obra' })
+      + (c.parcelamento === 'personalizadas' ? campo(`parcelas.${i}.nome`, 'Nome (opcional)', { dica: Modelo.nomeParcela(c, i) }) : '') + '</div></div>')).join('');
+    $('#quantas').value = Modelo.semEntrada(c).length;
+  }
+  /* Recalcula as parcelas iguais e mostra os valores nos campos, sem mexer no que está sendo digitado. */
+  function igualarParcelas() {
+    Modelo.igualar(c);
+    c.parcelas.forEach((p, i) => {
+      const el = $(`#form [data-k="parcelas.${i}.valor"]`);
+      if (el && el !== document.activeElement) el.value = p.valor ? Util.moeda(p.valor) : '';
+    });
+  }
+
   function desenharForm() {
     const pj = c.cliente.tipo === 'pj';
-    const n = c.parcelas.length;
     const topo = $('#form').scrollTop;
     $('#form').innerHTML = [
       secao('Controle', `<label class="campo"><span>Situação do contrato</span>${seletorSituacao(c, 'data-k="situacao"')}</label><p class="dica">A situação e as parcelas pagas não aparecem no contrato.</p>`),
@@ -177,12 +194,16 @@
         + '<button type="button" data-acao="mais-item">Adicionar item</button><button type="button" data-acao="mais-subtitulo">Adicionar subtítulo</button><button type="button" data-acao="salvar-servico">Salvar para usar de novo</button></div>'),
       secao('Valor e pagamento', campo('valor', 'Valor total (R$)', { mascara: 'moeda', dica: '0,00', extra: 'inputmode="decimal"' })
         + '<p class="dica" id="extenso"></p>'
-        + c.parcelas.map((x, i) => `<div class="bloco"><div class="barra"><strong>${esc(Modelo.nomeParcela(x, i, n))}</strong><label class="marca"><input type="checkbox" data-k="parcelas.${i}.paga" ${x.paga ? 'checked' : ''}>Paga</label>${botao('tirar-parcela', i, 'Remover')}</div><div class="grade">`
-          + campo(`parcelas.${i}.valor`, 'Valor (R$)', { col: 3, mascara: 'moeda', dica: '0,00', ir: `parcela.${i}`, extra: 'inputmode="decimal"' })
-          + campo(`parcelas.${i}.nome`, 'Nome (opcional)', { col: 3, dica: Modelo.nomeParcela({ nome: '' }, i, n) })
-          + campo(`parcelas.${i}.quando`, 'Quando será pago', { dica: 'na finalização da obra' }) + '</div></div>').join('')
-        + '<p class="dica" id="soma"></p><p class="dica" id="falta"></p>'
-        + '<div class="botoes"><button type="button" data-acao="mais-parcela">Adicionar parcela</button><button type="button" id="dividir" data-acao="dividir">Dividir igualmente</button></div>'),
+        + `<label class="marca"><input type="checkbox" id="com-entrada" ${Modelo.entrada(c) ? 'checked' : ''}>Com entrada</label>`
+        + (Modelo.entrada(c) ? `<div class="bloco"><div class="barra"><strong>${esc(Modelo.nomeParcela(c, 0))}</strong>${caixaPaga(0)}</div><div class="grade">`
+          + campo('parcelas.0.valor', 'Valor (R$)', { col: 2, mascara: 'moeda', dica: '0,00', ir: 'parcela.0', extra: 'inputmode="decimal"' })
+          + campo('parcelas.0.quando', 'Quando será pago', { col: 4, area: true, dica: 'no ato da assinatura' }) + '</div></div>' : '')
+        + '<p class="dica" id="restante"></p>'
+        + `<label class="campo c2"><span>Nº de parcelas</span><input type="number" id="quantas" min="0" max="60" step="1" value="${Modelo.semEntrada(c).length}"></label>`
+        + `<label class="campo c4"><span>Vencimento da 1ª parcela (opcional)</span><input type="date" id="vencimento" value="${esc(c.vencimento)}"></label>`
+        + '<p class="dica">Com a data, as outras parcelas vencem no mesmo dia dos meses seguintes.</p>'
+        + radios('parcelamento', [['iguais', 'Parcelas iguais'], ['personalizadas', 'Personalizadas']])
+        + '<div id="parcelas"></div><p class="dica" id="soma"></p><p class="dica" id="falta"></p>'),
       secao('Prazo de execução', campo('prazo.numero', 'Prazo', { col: 2, mascara: 'inteiro', dica: '45' }) + escolha('prazo.unidade', 'Contado em', UNIDADES, { col: 4 })),
       secao('Garantia', radios('garantia.tipo', [['lei', 'Somente a prevista em lei'], ['periodo', 'Por um período'], ['texto', 'Texto próprio']])
         + (c.garantia.tipo === 'periodo' ? campo('garantia.numero', 'Tempo', { col: 2, mascara: 'inteiro', dica: '12' }) + escolha('garantia.unidade', 'Contado em', UNIDADES, { col: 4 }) : '')
@@ -198,6 +219,7 @@
         + c.testemunhas.map((_, i) => campo(`testemunhas.${i}.nome`, `Testemunha ${i + 1} (opcional)`, { col: 4, ir: `testemunha.${i}` }) + campo(`testemunhas.${i}.cpf`, 'CPF', { col: 2, mascara: 'cpf' })).join('')),
     ].join('');
     $('#secoes').innerHTML = [...document.querySelectorAll('#form fieldset > h2')].map((h, i) => `<button type="button" data-acao="ir-secao" data-i="${i}">${h.textContent}</button>`).join('') + '<p class="legenda"><i></i>Falta preencher</p>';
+    desenharParcelas();
     $('#form').scrollTop = topo;
     atualizarResumo();
     marcarSecao();
@@ -239,8 +261,10 @@
     soma.classList.toggle('erro', dif !== 0);
     soma.textContent = dif === 0 ? 'As parcelas fecham com o valor total.'
       : dif > 0 ? `Faltam R$ ${Util.moeda(dif)} para fechar o total.` : `As parcelas passam do total em R$ ${Util.moeda(-dif)}.`;
-    $('#dividir').disabled = !Modelo.podeDividir(c);
-    $('#dividir').textContent = c.parcelas.some((p) => p.paga) ? 'Dividir o que falta' : 'Dividir igualmente';
+    const resto = Modelo.restante(c);
+    $('#restante').hidden = resto === null || !Modelo.entrada(c);
+    $('#restante').classList.toggle('erro', resto < 0);
+    $('#restante').textContent = resto < 0 ? 'A entrada passa do valor total.' : `Restante depois da entrada: R$ ${Util.moeda(resto || 0)}.`;
     $('#falta').hidden = !c.valor;
     $('#falta').classList.toggle('recebido', !Modelo.faltaReceber(c));
     $('#falta').textContent = Modelo.faltaReceber(c) ? `Falta receber R$ ${Util.moeda(Modelo.faltaReceber(c))}.` : 'Tudo recebido.';
@@ -268,6 +292,13 @@
     const el = ev.target;
     if (!el.dataset.k) return;
     por(c, el.dataset.k, lerCampo(el, ev));
+    // Mexer no valor de uma parcela só faz sentido no modo personalizado.
+    const parcela = /^parcelas\.(\d+)\.valor$/.exec(el.dataset.k)?.[1];
+    if (parcela && !c.parcelas[parcela].entrada && c.parcelamento === 'iguais') {
+      c.parcelamento = 'personalizadas';
+      $('#form [data-k="parcelamento"][value="personalizadas"]').checked = true;
+    }
+    if (/^(valor|parcelamento|parcelas\.\d+\.(valor|paga))$/.test(el.dataset.k)) igualarParcelas();
     if (el.dataset.redesenha !== undefined) {
       // CPF e CNPJ têm formatos diferentes.
       if (el.dataset.k === 'cliente.tipo') c.cliente.documento = '';
@@ -287,6 +318,25 @@
       mudou();
       return;
     }
+    if (el.id === 'com-entrada') {
+      if (!el.checked && Modelo.entrada(c).paga) {
+        el.checked = true;
+        await perguntar('A entrada já foi paga', 'Desmarque “Paga” na entrada antes de retirá-la.');
+        return;
+      }
+      Modelo.comEntrada(c, el.checked);
+      desenharForm();
+      mudou();
+      if (el.checked) irPara('parcela.0'); else $('#com-entrada').focus();
+      return;
+    }
+    if (el.id === 'quantas' || el.id === 'vencimento') {
+      if (el.id === 'quantas') Modelo.quantasParcelas(c, el.value); else Modelo.vencer(c, el.value);
+      desenharParcelas();
+      atualizarResumo();
+      mudou();
+      return;
+    }
     if (el.id === 'servico-salvo') { await usarServico(dados.servicos[el.value]); return; }
     if (el.dataset.mascara === 'moeda') {
       const v = ler(c, el.dataset.k);
@@ -295,6 +345,17 @@
       por(c, el.dataset.k, lerCampo(el, ev));
       mudou();
     }
+  });
+  // Entrar num campo de valor seleciona tudo: digitar substitui o que já estava calculado.
+  let recemAberto = null;
+  $('#form').addEventListener('focusin', (ev) => {
+    recemAberto = ev.target.dataset.mascara === 'moeda' ? ev.target : null;
+    recemAberto?.select();
+  });
+  // O clique do mouse desfaz a seleção do foco; refaz só no primeiro clique, para ainda dar para corrigir um dígito.
+  $('#form').addEventListener('click', (ev) => {
+    if (ev.target === recemAberto && recemAberto.selectionStart === recemAberto.selectionEnd) recemAberto.select();
+    recemAberto = null;
   });
   $('#form').addEventListener('submit', (ev) => ev.preventDefault());
 
@@ -648,7 +709,7 @@
     duplicar(b) {
       const { id, alterado, data } = Modelo.novoContrato(dados.empresa);
       const copia = { ...Modelo.copia(achar(b)), id, alterado, data, situacao: 'andamento' };
-      copia.parcelas.forEach((p) => { p.paga = false; });
+      Modelo.limparPagamentos(copia);
       dados.contratos.push(copia);
       gravar();
       irEditor(copia);
@@ -686,9 +747,11 @@
     'mais-subtitulo': mudarLista(() => c.servico.itens.push({ tipo: 'titulo', texto: '' }), () => `item.${c.servico.itens.length - 1}`),
     'tirar-item': mudarLista((i) => c.servico.itens.splice(i, 1)),
     'mover-item': mudarLista((i, d) => trocar(c.servico.itens, i, d)),
-    'mais-parcela': mudarLista(() => c.parcelas.push({ nome: '', valor: null, quando: '' }), () => `parcela.${c.parcelas.length - 1}`),
-    'tirar-parcela': mudarLista((i) => c.parcelas.splice(i, 1)),
-    dividir: mudarLista(() => Modelo.dividir(c)),
+    'tirar-parcela': mudarLista((i) => {
+      c.parcelas.splice(i, 1);
+      Modelo.renumerar(c);
+      Modelo.igualar(c);
+    }),
     'mais-extra': mudarLista(() => c.extras.push({ titulo: '', texto: '' }), () => `extra.${c.extras.length - 1}`),
     'tirar-extra': mudarLista((i) => c.extras.splice(i, 1)),
     'mover-extra': mudarLista((i, d) => trocar(c.extras, i, d)),

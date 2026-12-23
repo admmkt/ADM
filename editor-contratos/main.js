@@ -9,6 +9,9 @@ const arquivo = () => path.join(app.getPath('userData'), 'contratos.json');
 const arquivoChave = () => path.join(app.getPath('userData'), 'chave-ia.bin');
 let janela;
 
+// Datas dos campos em dia/mês/ano, qualquer que seja o idioma do Windows.
+app.commandLine.appendSwitch('lang', 'pt-BR');
+
 function lerJson(caminho) {
   try {
     return JSON.parse(fs.readFileSync(caminho, 'utf8'));

@@ -49,7 +49,7 @@ test('contrato completo não tem pendências nem campos vazios', () => {
   assert.deepEqual(M.pendencias(c), []);
   assert.ok(!M.blocos(c).some((b) => b.html.includes('vazio')));
   const t = texto(c);
-  for (const trecho of ['R$ 86.000,00 (OITENTA E SEIS MIL REAIS)', 'Entrada: R$ 30.000,00 (trinta mil reais), no ato', '3ª parcela: R$ 28.000,00',
+  for (const trecho of ['R$ 86.000,00 (OITENTA E SEIS MIL REAIS)', 'Entrada: R$ 30.000,00 (trinta mil reais), no ato', '1ª parcela: R$ 28.000,00', '2ª parcela: R$ 28.000,00',
     'prazo de 45 (quarenta e cinco) dias corridos para', 'medidas de 27.000 x 11.800 mm,', 'CLÁUSULA SEXTA – DE FORO', 'Comarca de Belo Horizonte/MG', 'Fulano &amp; Filhos &lt;x&gt;']) {
     assert.ok(t.includes(trecho), trecho);
   }
@@ -95,11 +95,10 @@ test('parcelas pagas, valor a receber e divisão do restante', () => {
   assert.equal(M.faltaReceber(c), 5600000);
   assert.equal(M.porCliente([c])[0].falta, 5600000);
   c.valor = 8600001;
-  M.dividir(c);
+  M.igualar(c);
   assert.deepEqual(c.parcelas.map((p) => p.valor), [3000000, 2800001, 2800000]);
   c.parcelas.forEach((p) => { p.paga = true; });
   assert.equal(M.faltaReceber(c), 0);
-  assert.ok(!M.podeDividir(c));
   assert.ok(!texto(c).includes('Paga'));
 });
 
@@ -163,4 +162,60 @@ test('conferência de medidas e estado do CEP', () => {
   assert.deepEqual(U.compararNumeros(antes, '5.000 x 2.600 mm, 1,5 mm, 2,0 mm, 4 sapatas de 1/4"'), { sumiram: ['2500'], novos: ['2600'] });
   const ufs = { '01001-000': 'SP', '32.186-010': 'MG', 70040010: 'DF', 72800000: 'GO', 73000000: 'DF', 69300000: 'RR', 69400000: 'AM', 69900000: 'AC', 68900000: 'AP', 76800000: 'RO', 99999999: 'RS' };
   for (const [cep, uf] of Object.entries(ufs)) assert.equal(U.ufDoCep(cep), uf, cep);
+});
+
+test('entrada de 3.000 e o restante de 10.000 em 6 parcelas iguais, mês a mês', () => {
+  const c = preenchido();
+  c.valor = 1000000;
+  c.parcelas[0].valor = 300000;
+  M.quantasParcelas(c, 6);
+  M.vencer(c, '2027-01-31');
+  assert.deepEqual(c.parcelas.map((p) => p.valor), [300000, 116670, 116666, 116666, 116666, 116666, 116666]);
+  assert.equal(M.somaParcelas(c), 1000000);
+  assert.deepEqual(M.pendencias(c), []);
+  const t = texto(c);
+  assert.match(t, /Entrada: R\$ 3\.000,00 \(três mil reais\), no ato da assinatura/);
+  assert.match(t, /1ª parcela: R\$ 1\.166,70 .*com vencimento em 31\/01\/2027;/);
+  assert.match(t, /2ª parcela: .*com vencimento em 28\/02\/2027;/);
+  assert.match(t, /6ª parcela: .*com vencimento em 30\/06\/2027\./);
+  // Paga não muda nem é retirada; o resto se ajusta.
+  c.parcelas[1].paga = true;
+  M.quantasParcelas(c, 0);
+  assert.equal(c.parcelas.length, 2);
+  M.quantasParcelas(c, 3);
+  assert.deepEqual(c.parcelas.map((p) => p.valor), [300000, 116670, 291665, 291665]);
+  assert.match(c.parcelas[3].quando, /31\/03\/2027$/);
+});
+
+test('sem entrada, personalizadas e entrada maior que o total', () => {
+  const c = preenchido();
+  M.comEntrada(c, false);
+  assert.deepEqual(c.parcelas.map((p) => p.valor), [4300000, 4300000]);
+  M.quantasParcelas(c, 1);
+  assert.match(texto(c), /Pagamento único: R\$ 86\.000,00/);
+  M.comEntrada(c, true);
+  assert.equal(M.restante(c), null);
+  assert.equal(c.parcelas[1].valor, null);
+  c.parcelas[0].valor = 9000000;
+  M.igualar(c);
+  assert.equal(M.restante(c), -400000);
+  assert.equal(c.parcelas[1].valor, null);
+  c.parcelamento = 'personalizadas';
+  c.parcelas[1].valor = 5;
+  M.igualar(c);
+  assert.equal(c.parcelas[1].valor, 5);
+});
+
+test('contratos salvos antes da entrada separada continuam com o mesmo texto', () => {
+  const antigo = preenchido();
+  delete antigo.parcelamento;
+  delete antigo.vencimento;
+  antigo.parcelas = [30, 25, 31].map((v) => ({ nome: '', valor: v * 100000, quando: 'x' }));
+  const c = M.completar(antigo);
+  assert.deepEqual(c.parcelas.map((_, i) => M.nomeParcela(c, i)), ['Entrada', '2ª parcela', '3ª parcela']);
+  assert.deepEqual(c.parcelas.map((p) => p.valor), [3000000, 2500000, 3100000]);
+  assert.equal(c.parcelamento, 'personalizadas');
+  assert.deepEqual(M.completar(c), c);
+  M.quantasParcelas(c, 3);
+  assert.deepEqual(c.parcelas.map((_, i) => M.nomeParcela(c, i)), ['Entrada', '1ª parcela', '2ª parcela', '3ª parcela']);
 });

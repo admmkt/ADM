@@ -21,6 +21,7 @@ const Modelo = (() => {
     ],
   };
 
+  const ATO = 'no ato da assinatura do presente contrato';
   const copia = (o) => JSON.parse(JSON.stringify(o));
 
   function novoContrato(empresa) {
@@ -33,8 +34,10 @@ const Modelo = (() => {
       obra: { mesmo: true, endereco: '', complemento: '', bairro: '', cidade: '', uf: 'MG', cep: '' },
       servico: { nome: GALPAO.nome, medidas: '', itens: copia(GALPAO.itens) },
       valor: null,
-      parcelas: [
-        { nome: '', valor: null, quando: 'no ato da assinatura do presente contrato' },
+      parcelamento: 'iguais', // ou 'personalizadas'
+      vencimento: '', // da 1ª parcela; as outras seguem mês a mês
+      parcelas: [ // a entrada, quando existe, é sempre a primeira
+        { entrada: true, nome: '', valor: null, quando: ATO },
         { nome: '', valor: null, quando: 'no momento da realização do pedido das telhas' },
         { nome: '', valor: null, quando: 'na finalização da obra' },
       ],
@@ -74,6 +77,13 @@ const Modelo = (() => {
     const n = novoContrato(null);
     const r = { ...n, ...x };
     for (const k of ['empresa', 'cliente', 'obra', 'servico', 'prazo', 'garantia']) r[k] = { ...n[k], ...x[k] };
+    // Antes, a entrada era só a primeira parcela, e a seguinte se chamava "2ª". O texto desses contratos não pode mudar.
+    if (!x.parcelamento) {
+      r.parcelamento = 'personalizadas';
+      const total = r.parcelas.length;
+      r.parcelas = r.parcelas.map((p, i) => (total > 1 && i === 0 && !p.nome ? { ...p, entrada: true }
+        : total > 1 && !p.nome ? { ...p, nome: `${i + 1}ª parcela` } : p));
+    }
     return r;
   }
 
@@ -95,18 +105,72 @@ const Modelo = (() => {
     };
   }
 
-  const nomeParcela = (p, i, total) => p.nome || (total === 1 ? 'Pagamento único' : i === 0 ? 'Entrada' : `${i + 1}ª parcela`);
+  const entrada = (c) => (c.parcelas[0]?.entrada ? c.parcelas[0] : null);
+  const semEntrada = (c) => c.parcelas.filter((p) => !p.entrada);
+  function nomeParcela(c, i) {
+    const p = c.parcelas[i];
+    const e = entrada(c) ? 1 : 0;
+    if (p.nome) return p.nome;
+    if (p.entrada) return 'Entrada';
+    if (c.parcelas.length - e === 1) return e ? 'Parcela única' : 'Pagamento único';
+    return `${i + 1 - e}ª parcela`;
+  }
   const somaParcelas = (c) => c.parcelas.reduce((s, p) => s + (p.valor || 0), 0);
   const somaPagas = (c) => c.parcelas.reduce((s, p) => s + (p.paga ? p.valor || 0 : 0), 0);
   const faltaReceber = (c) => Math.max(0, (c.valor || 0) - somaPagas(c));
-  /* Divide igualmente entre as parcelas em aberto o que falta receber; as pagas não mudam. */
-  const podeDividir = (c) => c.parcelas.some((p) => !p.paga) && faltaReceber(c) > 0;
-  function dividir(c) {
-    const abertas = c.parcelas.filter((p) => !p.paga);
-    const falta = faltaReceber(c);
+  /* O que sobra do total depois da entrada; null enquanto falta informar o total ou a entrada. */
+  const restante = (c) => (!c.valor || (entrada(c) && !entrada(c).valor) ? null : c.valor - (entrada(c)?.valor || 0));
+  /* No modo "iguais", divide o restante entre as parcelas em aberto; as pagas não mudam. */
+  function igualar(c) {
+    if (c.parcelamento !== 'iguais') return;
+    const parcelas = semEntrada(c);
+    const abertas = parcelas.filter((p) => !p.paga);
+    const falta = (restante(c) || 0) - parcelas.reduce((t, p) => t + (p.paga ? p.valor || 0 : 0), 0);
     const base = Math.floor(falta / abertas.length);
     // Os centavos que sobram ficam na primeira parcela em aberto.
-    abertas.forEach((p, i) => { p.valor = base + (i === 0 ? falta - base * abertas.length : 0); });
+    abertas.forEach((p, i) => { p.valor = falta > 0 ? base + (i === 0 ? falta - base * abertas.length : 0) : null; });
+  }
+  /* Nomes "2ª parcela" herdados de contratos antigos voltam a ser automáticos quando a quantidade muda. */
+  function renumerar(c) {
+    for (const p of c.parcelas) if (/^\d+ª parcela$/.test(p.nome)) p.nome = '';
+  }
+  function comEntrada(c, sim) {
+    if (sim === !!entrada(c)) return;
+    if (sim) c.parcelas.unshift({ entrada: true, nome: '', valor: null, quando: ATO });
+    else c.parcelas.shift();
+    renumerar(c);
+    igualar(c);
+  }
+  /* Muda a quantidade de parcelas, sem contar a entrada. Parcelas pagas nunca são retiradas. */
+  function quantasParcelas(c, n) {
+    const e = entrada(c) ? 1 : 0;
+    const minimo = c.parcelas.findLastIndex((p) => p.paga && !p.entrada) + 1 - e;
+    const total = Math.max(minimo, Math.min(60, Math.max(0, Math.floor(n) || 0))) + e;
+    if (total === c.parcelas.length) return;
+    while (c.parcelas.length < total) c.parcelas.push({ nome: '', valor: null, quando: textoVencimento(c.vencimento, c.parcelas.length - e) });
+    c.parcelas.length = total;
+    renumerar(c);
+    igualar(c);
+  }
+  const VENCIMENTO = 'com vencimento em ';
+  /* Mesmo dia nos meses seguintes; dia 31 vira o último dia dos meses menores. */
+  function textoVencimento(inicio, i) {
+    if (!inicio) return '';
+    const [a, m, d] = inicio.split('-').map(Number);
+    const ultimo = new Date(a, m + i, 0);
+    return `${VENCIMENTO}${[Math.min(d, ultimo.getDate()), ultimo.getMonth() + 1].map((x) => String(x).padStart(2, '0')).join('/')}/${ultimo.getFullYear()}`;
+  }
+  function vencer(c, inicio) {
+    c.vencimento = inicio;
+    if (inicio) semEntrada(c).forEach((p, i) => { if (!p.paga) p.quando = textoVencimento(inicio, i); });
+  }
+  /* Um contrato duplicado começa sem pagamentos e sem as datas de vencimento do original. */
+  function limparPagamentos(c) {
+    c.vencimento = '';
+    for (const p of c.parcelas) {
+      p.paga = false;
+      if (p.quando.startsWith(VENCIMENTO)) p.quando = '';
+    }
   }
   const usaMedidas = (c) => c.servico.itens.some((i) => i.texto.includes('{medidas}'));
   const cidadeUf = (o) => (o.cidade ? o.cidade + (o.uf ? `/${o.uf}` : '') : '');
@@ -190,7 +254,7 @@ const Modelo = (() => {
     if (c.parcelas.length) {
       p('O pagamento será realizado da seguinte forma:');
       li(`O valor total dos serviços é de ${valorExtenso('valor', c.valor)}, a ser pago da seguinte forma:`);
-      c.parcelas.forEach((x, i) => li(`${f(`parcela.${i}`, nomeParcela(x, i, c.parcelas.length))}: ${valorExtenso(`parcela.${i}`, x.valor)}, ${f(`parcela.${i}`, x.quando, 'quando será pago')}${i === c.parcelas.length - 1 ? '.' : ';'}`));
+      c.parcelas.forEach((x, i) => li(`${f(`parcela.${i}`, nomeParcela(c, i))}: ${valorExtenso(`parcela.${i}`, x.valor)}, ${f(`parcela.${i}`, x.quando, 'quando será pago')}${i === c.parcelas.length - 1 ? '.' : ';'}`));
     }
 
     clausula('DO PRAZO');
@@ -251,7 +315,7 @@ const Modelo = (() => {
     exige('servico.nome', c.servico.itens.some((i) => i.texto.trim()), 'Descrição do serviço');
     if (usaMedidas(c)) exige('servico.medidas', c.servico.medidas.trim(), 'Medidas da obra');
     exige('valor', c.valor, 'Valor total');
-    c.parcelas.forEach((p, i) => exige(`parcela.${i}`, p.valor && p.quando.trim(), `${nomeParcela(p, i, c.parcelas.length)}: valor ou momento do pagamento`));
+    c.parcelas.forEach((p, i) => exige(`parcela.${i}`, p.valor && p.quando.trim(), `${nomeParcela(c, i)}: valor ou momento do pagamento`));
     if (c.valor && c.parcelas.length && c.parcelas.every((p) => p.valor)) {
       const dif = c.valor - somaParcelas(c);
       exige(`parcela.${c.parcelas.length - 1}`, !dif, dif > 0 ? `Faltam R$ ${U.moeda(dif)} nas parcelas para fechar o total` : `As parcelas passam do total em R$ ${U.moeda(-dif)}`);
@@ -297,6 +361,6 @@ const Modelo = (() => {
 
   const nomeArquivo = (c) => `${['Contrato', c.cliente.nome, c.servico.nome].map((t) => t.replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ').trim()).filter(Boolean).join(' - ')}.pdf`;
 
-  return { EMPRESA_VAZIA, GALPAO, copia, novoContrato, completar, lerCopia, separarItens, nomeParcela, somaParcelas, faltaReceber, podeDividir, dividir, usaMedidas, cidadeUf, semAcento, porCliente, blocos, pendencias, nomeArquivo };
+  return { EMPRESA_VAZIA, GALPAO, copia, novoContrato, completar, lerCopia, separarItens, nomeParcela, somaParcelas, faltaReceber, entrada, semEntrada, restante, igualar, renumerar, comEntrada, quantasParcelas, vencer, limparPagamentos, usaMedidas, cidadeUf, semAcento, porCliente, blocos, pendencias, nomeArquivo };
 })();
 if (typeof module !== 'undefined') module.exports = Modelo;
