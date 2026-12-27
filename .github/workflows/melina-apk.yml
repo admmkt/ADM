@@ -28,10 +28,28 @@ jobs:
           cache: gradle
       - run: npm ci
       - run: npx cap sync android
-      - run: ./gradlew assembleDebug --no-daemon
+      - name: Compilar
         working-directory: melina/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MELINA_KEYSTORE_BASE64 }}
+          MELINA_KEYSTORE_PASSWORD: ${{ secrets.MELINA_KEYSTORE_PASSWORD }}
+          MELINA_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/apk"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$MELINA_KEYSTORE_PASSWORD" ]; then
+            export MELINA_KEYSTORE_FILE="$RUNNER_TEMP/melina.keystore"
+            trap 'rm -f "$MELINA_KEYSTORE_FILE"' EXIT
+            printf %s "$KEYSTORE_BASE64" | base64 -di > "$MELINA_KEYSTORE_FILE"
+            ./gradlew assembleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apk/Melina.apk"
+            "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$RUNNER_TEMP/apk/Melina.apk"
+          else
+            echo "::warning::Segredos da chave ausentes: APK de TESTE, com assinatura que muda a cada versão."
+            ./gradlew assembleRelease assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/Melina-TESTE.apk"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: melina-apk
-          path: melina/android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ runner.temp }}/apk/*.apk
           if-no-files-found: error

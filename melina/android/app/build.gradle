@@ -7,14 +7,17 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Chave fixa: vem só de variáveis de ambiente (segredos do GitHub), nunca do repositório
+def melinaKeystore = System.getenv('MELINA_KEYSTORE_FILE')
+
 android {
     namespace = "app.melina.sonodobebe"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "app.melina.sonodobebe"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode((System.getenv('MELINA_VERSION_CODE') ?: '1').toInteger())
+        versionName "1.0.${System.getenv('MELINA_VERSION_CODE') ?: '0'}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,9 +25,20 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        melina {
+            if (melinaKeystore) {
+                storeFile file(melinaKeystore)
+                storePassword System.getenv('MELINA_KEYSTORE_PASSWORD')
+                keyAlias 'melina'
+                keyPassword System.getenv('MELINA_KEYSTORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled true
+            if (melinaKeystore) signingConfig signingConfigs.melina
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
