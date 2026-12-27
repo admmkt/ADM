@@ -49,9 +49,36 @@ R={
  ("Ele não mudou de pose. Só a câmera mudou de altura.",4.4),
  ("Em um diálogo, mostra um de baixo, e o outro de cima. Já dá pra ver quem manda.",4.8),
  ("Cidadão Kane, de mil novecentos e quarenta e um, ficou famoso pela câmera baixa.",4.4),
- ("Antes de gravar, decide: quem manda na cena?",4.2)]}
+ ("Antes de gravar, decide: quem manda na cena?",4.2)],
+'match-cut':[
+ ("Este osso virou uma nave espacial. Em um único corte.",4),
+ ("Isso é um match cut: a forma continua, e a história pula.",3.8),
+ ("O segredo: mesmo lugar, mesmo tamanho, e mesmo ângulo.",4.4),
+ ("Funciona com qualquer forma. O prato vira a lua.",4),
+ ("O ralo do chuveiro vira um olho, como em Psicose.",3.6),
+ ("Se a forma não encaixa, o corte parece um erro.",3.6),
+ ("Em Dois Mil e Um, esse corte salta milhões de anos.",4.2),
+ ("Antes de filmar, procura duas formas iguais.",4.2)],
+'quatro-luzes':[
+ ("Herói ou vilão? Depende da lâmpada.",3.6),
+ ("De frente, a luz apaga as sombras. Ele parece confiável.",3.8),
+ ("De lado, metade do rosto some. Ele esconde alguma coisa.",3.8),
+ ("De baixo, a sombra sobe. Virou vilão.",3.6),
+ ("De cima, os olhos somem, como em O Poderoso Chefão.",3.8),
+ ("É o mesmo rosto, parado. Só a luz mudou de lugar.",4),
+ ("Testa hoje: apaga tudo, e usa a lanterna do celular.",4.4),
+ ("Herói ou vilão? Você escolhe.",4.2)],
+'foco-segredo':[
+ ("Você olhou pra onde eu mandei.",3.2),
+ ("Agora, olha pro fundo. Ela estava ali o tempo todo.",4.2),
+ ("A lente escolhe uma distância. O que está fora dela, desfoca.",4.4),
+ ("Nosso olhar sempre procura o que está nítido.",3.6),
+ ("Trocar o foco no meio da cena revela um segredo, sem precisar cortar.",4.6),
+ ("Pra fazer: abre a lente, chega perto, e afasta o fundo.",4.4),
+ ("No celular, toca na tela: primeiro em um, depois no outro.",4.4),
+ ("O foco decide o que o público sabe.",4.4)]}
 if len(sys.argv)>4: R={k:R[k] for k in sys.argv[4:]}  # opcional: só estes reels
-FIX={'kˈɐ̃ny':'kˈeɪn','dˈoli':'dˈɔli','zˈʊm':'zˈu\u0303ŋ'}
+FIX={'mˈatʃ kˈutʃ':'mˈɛtʃ kˈɐt','kˈɐ̃ny':'kˈeɪn','dˈoli':'dˈɔli','zˈʊm':'zˈu\u0303ŋ'}
 k=Kokoro(D+'/kokoro-v1.0.onnx',D+'/voices-v1.0.bin')
 for r,ls in R.items():
     t=0; T=[]; parts=[]
