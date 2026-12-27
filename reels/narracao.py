@@ -2,7 +2,7 @@
 # Uso: python3 narracao.py <pasta com kokoro-v1.0.onnx e voices-v1.0.bin> [voz]   vozes: pm_alex, pm_santa, pf_dora
 import sys,json,numpy as np,soundfile as sf
 from kokoro_onnx import Kokoro
-D=sys.argv[1]; V=sys.argv[2] if len(sys.argv)>2 else 'pf_dora'; OUT=sys.argv[3] if len(sys.argv)>3 else 'voz'
+D=sys.argv[1]; V=sys.argv[2] if len(sys.argv)>2 else 'pm_alex'; OUT=sys.argv[3] if len(sys.argv)>3 else 'voz'
 # (fala, duração mínima da cena em segundos)
 R={
 'dolly-zoom':[
@@ -21,7 +21,7 @@ R={
  ("São duas gravações diferentes. O movimento continua, e o cérebro emenda.",4.4),
  ("Só que mudaram três coisas: a camisa, a mala e o sapato.",4.6),
  ("Pra fazer: cobre a lente, corta nesse quadro, e retoma o mesmo movimento.",4.8),
- ("Hitchcock já escondia cortes assim em Festim Diabólico, de mil novecentos e quarenta e oito.",4),
+ ("Hitchcock já usava esse truque em Festim Diabólico, de mil novecentos e quarenta e oito.",4),
  ("E aí, quantas mudanças você tinha visto?",4.2)],
 'regra-180':[
  ("Por que essa conversa parece estranha?",3.2),
