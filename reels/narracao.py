@@ -103,7 +103,34 @@ R={
  ("Depois, preenche o buraco que sobrou atrás do recorte.",4.2),
  ("E move cada camada com uma velocidade diferente.",4.2),
  ("A Disney já fazia isso em mil novecentos e trinta e sete, com placas de vidro.",5),
- ("Escolhe uma foto sua, e testa.",4.2)]}
+ ("Escolhe uma foto sua, e testa.",4.2)],
+'roda-ao-contrario':[
+ ("Por que a roda gira ao contrário?",3.6),
+ ("O carro vai pra frente. Quem se confunde é a câmera.",4),
+ ("Ela não filma movimento. No cinema, são vinte e quatro fotos por segundo.",4.8),
+ ("Entre uma foto e outra, a roda dá quase uma volta inteira.",4.4),
+ ("Seu cérebro escolhe o caminho mais curto: pra trás.",4),
+ ("E se a roda gira no ritmo exato da câmera, ela parece parada.",4.4),
+ ("É por isso que, em alguns vídeos, a hélice do helicóptero congela.",4.6),
+ ("Filma um ventilador, e me conta o que apareceu.",4.4)],
+'fundo-verde':[
+ ("Ele foi gravar de camisa verde. E o corpo sumiu.",4),
+ ("No fundo verde, o computador apaga uma cor só, e troca pelo cenário.",4.6),
+ ("Por que verde? Porque fica bem longe do tom da pele.",4.2),
+ ("E porque a câmera digital capta mais verde do que as outras cores.",4.4),
+ ("Antes, o fundo era azul. E ainda usam, quando a roupa é verde.",4.4),
+ ("O segredo é a luz: o pano bem esticado, sem sombra, e sem dobra.",4.2),
+ ("E fica longe do pano, senão o verde reflete em você.",4.2),
+ ("E você, iria pra onde?",4.2)],
+'selfie-engana':[
+ ("Este rosto está mudando, e ninguém encostou nele.",4),
+ ("Bem de perto, o nariz cresce, e as orelhas somem.",4),
+ ("De longe, tudo volta pro lugar.",3.4),
+ ("Muita gente põe a culpa na lente. Mas quem muda o rosto é a distância.",4.4),
+ ("De perto, o nariz está bem mais próximo da câmera do que a orelha.",4.4),
+ ("Por isso a selfie engana. Seu nariz não é daquele tamanho.",4.4),
+ ("Pra um retrato melhor: dá dois passos pra trás, e usa o zoom.",4.6),
+ ("Tira as duas fotos, e compara.",4.2)]}
 if len(sys.argv)>4: R={k:R[k] for k in sys.argv[4:]}  # opcional: só estes reels
 FIX={'mˈatʃ kˈutʃ':'mˈɛtʃ kˈɐt','kˈutʃ':'kˈɐt','kˈɐ̃ny':'kˈeɪn','dˈoli':'dˈɔli','zˈʊm':'zˈu\u0303ŋ'}
 k=Kokoro(D+'/kokoro-v1.0.onnx',D+'/voices-v1.0.bin')
