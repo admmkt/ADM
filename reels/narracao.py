@@ -76,9 +76,36 @@ R={
  ("Trocar o foco no meio da cena revela um segredo, sem precisar cortar.",4.6),
  ("Pra fazer: abre a lente, chega perto, e afasta o fundo.",4.4),
  ("No celular, toca na tela: primeiro em um, depois no outro.",4.4),
- ("O foco decide o que o público sabe.",4.4)]}
+ ("O foco decide o que o público sabe.",4.4)],
+'som-antes':[
+ ("Você ouviu o trem antes de ver.",4.4),
+ ("Isso é o corte em jota: o som da próxima cena entra antes da imagem.",4.6),
+ ("Sem ele, imagem e som trocam juntos. O corte dá um tranco.",4.2),
+ ("Com ele, o ouvido chega primeiro, e puxa o olhar.",4.4),
+ ("O contrário é o corte em éle: a imagem muda, e o som continua.",4.4),
+ ("Por isso o diálogo no cinema parece tão natural.",4),
+ ("Pra fazer: separa o áudio do vídeo, e começa o som antes do corte.",4.8),
+ ("No próximo filme, fecha os olhos e escuta.",4.4)],
+'ritmo-do-corte':[
+ ("É a mesma perseguição. Só o corte mudou.",4),
+ ("Com um plano longo, parece que ele tem tempo.",3.8),
+ ("Cortando a cada segundo, começa a pressa.",4),
+ ("Com cortes bem curtos, o coração dispara.",3.6),
+ ("Ninguém correu mais rápido. Os planos é que ficaram menores.",4.4),
+ ("Mas, se tudo é rápido, nada parece rápido.",4),
+ ("Então, segura um plano longo, e só depois acelera.",4.6),
+ ("Na próxima cena de ação, conta os cortes.",4.2)],
+'paralaxe':[
+ ("Isto é uma foto. E ela se mexe.",4),
+ ("O truque é a paralaxe: o que está perto anda mais.",4),
+ ("Da janela do carro, o poste voa, e a montanha quase não sai do lugar.",4.6),
+ ("Pra fazer, recorta a foto em camadas.",3.8),
+ ("Depois, preenche o buraco que sobrou atrás do recorte.",4.2),
+ ("E move cada camada com uma velocidade diferente.",4.2),
+ ("A Disney já fazia isso em mil novecentos e trinta e sete, com placas de vidro.",5),
+ ("Escolhe uma foto sua, e testa.",4.2)]}
 if len(sys.argv)>4: R={k:R[k] for k in sys.argv[4:]}  # opcional: só estes reels
-FIX={'mˈatʃ kˈutʃ':'mˈɛtʃ kˈɐt','kˈɐ̃ny':'kˈeɪn','dˈoli':'dˈɔli','zˈʊm':'zˈu\u0303ŋ'}
+FIX={'mˈatʃ kˈutʃ':'mˈɛtʃ kˈɐt','kˈutʃ':'kˈɐt','kˈɐ̃ny':'kˈeɪn','dˈoli':'dˈɔli','zˈʊm':'zˈu\u0303ŋ'}
 k=Kokoro(D+'/kokoro-v1.0.onnx',D+'/voices-v1.0.bin')
 for r,ls in R.items():
     t=0; T=[]; parts=[]
@@ -87,7 +114,8 @@ for r,ls in R.items():
         for a,b in FIX.items(): ph=ph.replace(a,b)
         a,sr=k.create(ph,voice=V,speed=1.1,lang='pt-br',is_phonemes=True)
         on=np.where(np.abs(a)>.01)[0]; a=a[max(0,on[0]-480):on[-1]+2400]
-        lead=.12 if i==0 else .22; d=max(m,lead+len(a)/sr+.3)
+        lead=(1.75 if r=='som-antes' else .12) if i==0 else .22; # no J-cut, o trem toca sozinho antes da voz
+        d=max(m,lead+len(a)/sr+.3)
         d=round(d*30)/30; T.append([round(t,4),round(d,4),round(t+lead,3),round(len(a)/sr,3)]); parts.append((t+lead,a)); t+=d
     x=np.zeros(int(t*sr)+sr)
     for p,a in parts: i=int(p*sr); x[i:i+len(a)]+=a

@@ -81,6 +81,39 @@ elif reel=='foco-segredo':
     foca(s[4]+.5); foca(s[4]+2.6,.9,0); typing(s[4]+.4,33)
     for k in(.2,.48,.72): add(X,T0[5][2]+T0[5][3]*k,thump(),.4)
     for k in(.42,.76): add(X,T0[6][2]+T0[6][3]*k,click(),.8); bip(T0[6][2]+T0[6][3]*k+.12)
+elif reel=='som-antes':
+    def trem(t0,d,ent,sai=.25,g=1): # rodas nos trilhos, ronco grave e buzina
+        t=T(d); x=lp(rng.normal(size=len(t)),60)*2.2+.35*np.sin(2*np.pi*46*t+2*np.sin(2*np.pi*5.5*t))
+        for q in np.arange(0,d-.2,.42):
+            for o in(0,.11): i=int((q+o)*SR); c=step()*1.1; x[i:i+len(c)]+=c[:len(x)-i]
+        add(X,t0,x*np.minimum(1,t/ent)**1.5*np.clip((d-t)/sai,0,1),.5*g)
+    def buzina(t0,g=1): t=T(1); add(X,t0,sum(np.sin(2*np.pi*f*t)+.4*np.sin(4*np.pi*f*t) for f in(311,370,466))*np.minimum(1,t*18)*np.clip((1-t)/.35,0,1),.05*g)
+    def relogio(a,b):
+        for q in np.arange(a,b,.5): add(X,q,click()[:1500],.22)
+    trem(.1,4.25,.7,.25,1.25); buzina(.55,1.3)
+    q=T0[1][2]+T0[1][3]*.38; add(X,q,swoosh(.8),.6); add(X,q+.8,click(),.9); add(X,q+.8,bell(n(69)),.1)
+    relogio(s[2],s[2]+2); trem(s[2]+2.1,2.05,.01); add(X,s[2]+2.1,thump(),.8)
+    relogio(s[3],s[3]+.7); trem(s[3]+.7,3.6,2); buzina(s[3]+2.7,.8)
+    trem(s[4],3.7,.05,1.4,.65); relogio(s[4]+3.6,s[4]+4.4)
+    q=T0[6][2]; add(X,q+T0[6][3]*.18,click(),.9); add(X,q+T0[6][3]*.62,swoosh(.9),.6); add(X,q+T0[6][3]*.62+.9,click(),.9)
+elif reel=='ritmo-do-corte':
+    def passos(a,b):
+        for i,q in enumerate(np.arange(a,b,1/3)): add(X,q,step(),.45,.2*(-1)**i)
+    CT={0:[1.3,2.1,2.6,2.96,3.32,3.68],2:[1,2,3],3:[.36*i for i in range(1,10)],6:[2.7,3.06,3.42,3.78,4.14]}
+    for i in(0,1,2,3,6): passos(s[i],s[i]+T0[i][1]); [(add(X,s[i]+c,thump(),.5),add(X,s[i]+c,click(),.45)) for c in CT.get(i,[])]
+    add(X,s[1],glide(45,46,3.7),.06); add(X,s[3],glide(52,69,3.5),.09); add(X,s[6]+.3,glide(40,45,2.4),.09); add(X,s[6]+2.7,glide(57,69,1.8),.09)
+    for i in range(3): add(X,s[4]+.1+i*.3,click(),.7)
+    add(X,s[5]+1.7,glide(45,64,1.2),.08)
+elif reel=='paralaxe':
+    add(X,1.4,swoosh(.8),.7); add(X,1.4,bell(n(76),2.4),.09); add(X,1.0,click(),.6)
+    for q in(.4,2.0): add(X,s[1]+q,swoosh(1.4),.35)
+    for q in np.arange(s[2]+.2,s[2]+4.4,1150/1500): add(X,q,swoosh(.3),.55)
+    for i in range(5): add(X,s[3]+.6+i*.2,click(),.7,-.4+i*.2); add(X,s[3]+.6+i*.2,bell(n(69+i*3),1,4),.05)
+    add(X,s[4]+.3,swoosh(.7),.6); q=T0[4][2]+T0[4][3]*.1+.6; add(X,q,glide(57,69,1.1),.07)
+    for i,m in enumerate((76,81)): add(X,q+1.1+i*.09,bell(n(m)),.1)
+    add(X,s[5]+.3,glide(52,64,3.4),.07); add(X,s[5]+.3,swoosh(3.4),.35)
+    for i in range(5): add(X,s[6]+.1+i*.14,bell(n(88+i),.6,9),.06); add(X,s[6]+.1+i*.14,click(),.5)
+    typing(s[6]+.5,38)
 else:
     for c in(1.07,2.14): add(X,c,click(),.6)
     add(X,s[1]+1.1,bell(n(58)),.10); add(X,s[1]+1.1,bell(n(59)),.10); add(X,s[3]+1.1,glide(57,69,.9),.07); add(X,s[3]+1.6,bell(n(76)),.1)
