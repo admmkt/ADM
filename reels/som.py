@@ -19,6 +19,7 @@ def typing(a,k):
     for i in range(k): add(X,a+i/34,click()[:1800],.07,rng.uniform(-.3,.3))
 s=[c[0] for c in T0]
 CH=[(45,52,57,60),(41,48,57,60),(45,52,57,64),(43,50,59,62),(41,48,57,64),(43,50,59,62),(45,52,60,64),(45,52,59,64)]
+if reel=='cor-e-historia': CH=[(45,52,57,60),(48,55,60,64),(44,50,53,59),(45,52,59,66),(45,52,57,60),(44,50,53,59),(43,50,58,62),(45,52,59,64)]
 for i,(a,d,_,_) in enumerate(T0): add(M,a,pad(CH[i],d+.5),.11,-.15); add(M,a+.01,pad([m+12 for m in CH[i][1:]],d+.5),.03,.3)
 b=0; ARP=[0,2,1,3,2,1,3,2]
 while b*.25<s[7]:
@@ -43,6 +44,20 @@ elif reel=='corte-escondido':
     for k,m in zip((.44,.62,.8),(69,72,76)): add(X,T0[4][2]+T0[4][3]*k,bell(n(m)),.12); add(X,T0[4][2]+T0[4][3]*k,click(),.4)
     for k in(.16,.4,.68): add(X,T0[5][2]+T0[5][3]*k,thump(),.4)
     walk(s[6],0,5.6); typing(s[6]+.5,38)
+elif reel=='cor-e-historia':
+    for i in range(1,6): add(X,i*.64,click(),.55)
+    for i,m in enumerate((72,76,79,84)): add(X,s[1]+i*.09,bell(n(m)),.09,-.3+i*.2)
+    add(X,s[2],glide(50,44,2.6),.10); add(X,s[2],thump(),.7)
+    for i,m in enumerate((69,76,81,88)): add(X,s[3]+i*.06,bell(n(m),1.2,5),.09,.3-i*.2)
+    add(X,s[4]+.05,swoosh(.5),.8); add(X,s[4]+1.2,swoosh(2.6),.35)
+    q=T0[5][2]; add(X,q+.75,glide(64,57,.9),.07); add(X,q+1.75,glide(57,44,1),.10); add(X,q+2.5,thump(),.7)
+    add(X,s[6]+.5,swoosh(.9),.7); typing(s[6]+.4,34)
+elif reel=='angulo-e-poder':
+    add(X,.35,glide(64,40,2.6),.11); add(X,2.85,thump(),.9)
+    add(X,s[1],thump(),.9); add(X,s[1],glide(40,45,3.4),.06); add(X,s[2],bell(n(84),2,2),.09); add(X,s[2]+.15,bell(n(83),2,2),.06); add(X,s[3],bell(n(69)),.09)
+    add(X,s[4]+.4,glide(45,64,1.4),.08); add(X,s[4]+2.4,glide(64,45,1.4),.08)
+    v0,d0=T0[5][2:]; add(X,s[5],thump(),.6); add(X,v0+d0*.32,swoosh(.4),.7); add(X,v0+d0*.72,thump(),.8); add(X,v0+d0*.72,click(),.5)
+    add(X,s[6],thump(),.7); typing(s[6]+.4,31)
 else:
     for c in(1.07,2.14): add(X,c,click(),.6)
     add(X,s[1]+1.1,bell(n(58)),.10); add(X,s[1]+1.1,bell(n(59)),.10); add(X,s[3]+1.1,glide(57,69,.9),.07); add(X,s[3]+1.6,bell(n(76)),.1)

@@ -11,7 +11,7 @@ function world(d,f,tl,brow=0){
     if(o)g+=quad(z+60,z+240,(a,b)=>[pt(-200,TOP,a),pt(200,TOP,a),pt(200,TOP,b),pt(-200,TOP,b)],PAPER);
     if(((Math.round(z/300)%4)+4)%4===1)for(const s of[-1,1])g+=quad(z-120,z+330,(a,b)=>[pt(s*W,-350,a),pt(s*W,-350,b),pt(s*W,BOT,b),pt(s*W,BOT,a)],INK)+quad(z-70,z+280,(a,b)=>[pt(s*W,-260,a),pt(s*W,-260,b),pt(s*W,BOT,b),pt(s*W,BOT,a)],s<0?SHADE:MUTED)}
   g+=poly([pt(-W,TOP,END),pt(W,TOP,END),pt(W,BOT,END),pt(-W,BOT,END)],DEEP)+poly([pt(-400,-490,END),pt(400,-490,END),pt(400,BOT,END),pt(-400,BOT,END)],C)+poly([pt(-330,-420,END),pt(330,-420,END),pt(330,BOT,END),pt(-330,BOT,END)],'#4d3003')+poly([pt(-230,-300,END),pt(230,-300,END),pt(230,100,END),pt(-230,100,END)],INK);
-  const s=f/d;return g+`<g transform="translate(${CX} ${CY}) scale(${s}) translate(-480 -412)"><path d="M230 1100H470V1912H230Z M490 1100H730V1912H490Z" fill="${INK}"/><path d="M150 829H810L770 1180H190Z" fill="${C}"/><path d="M480 829H810L770 1180H480Z" fill="${INK}" opacity=".18"/>${face(tl%3,brow)}</g>`}
+  const s=f/d;return g+`<g transform="translate(${CX} ${CY}) scale(${s}) translate(-480 -412)"><path d="M230 1100H470V1912H230Z M490 1100H730V1912H490Z" fill="${INK}"/><path d="M150 829L155 814H805L810 829L770 1180H190Z" fill="${C}"/><path d="M480 830H810L770 1180H480Z" fill="${INK}" opacity=".18"/>${face(tl%3,brow)}</g>`}
 const FAR=5000,NEAR=430,K=.95;
 const geo=(a,b,k)=>a*Math.pow(b/a,k); // interpolação geométrica: velocidade percebida constante
 function sliders(cam,zoom){ // cam 0 longe → 1 perto · zoom 0 fechado → 1 aberto

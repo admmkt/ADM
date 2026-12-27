@@ -1,5 +1,5 @@
 # Gera a narração (Kokoro, pt-BR) e os tempos de cada cena.
-# Uso: python3 narracao.py <pasta com kokoro-v1.0.onnx e voices-v1.0.bin> [voz]   vozes: pm_alex, pm_santa, pf_dora
+# Uso: python3 narracao.py <pasta com kokoro-v1.0.onnx e voices-v1.0.bin> [voz] [pasta de saída] [reels...]   vozes: pm_alex, pm_santa, pf_dora
 import sys,json,numpy as np,soundfile as sf
 from kokoro_onnx import Kokoro
 D=sys.argv[1]; V=sys.argv[2] if len(sys.argv)>2 else 'pm_alex'; OUT=sys.argv[3] if len(sys.argv)>3 else 'voz'
@@ -31,8 +31,27 @@ R={
  ("Com a câmera sempre do mesmo lado, um olha pra direita, e o outro, pra esquerda.",4.6),
  ("Cruzou a linha? Ele vira pro lado errado, e a conversa quebra.",4.4),
  ("Essa é a regra dos cento e oitenta graus. Dá pra quebrar, mas só de propósito.",4.6),
- ("Antes de gravar, escolhe um lado, e fica nele.",4.2)]}
-FIX={'dˈoli':'dˈɔli','zˈʊm':'zˈu\u0303ŋ'}
+ ("Antes de gravar, escolhe um lado, e fica nele.",4.2)],
+'cor-e-historia':[
+ ("É a mesma cena. Mas são três filmes diferentes.",3.8),
+ ("Quente e clara: parece romance.",3.2),
+ ("Verde e escura: virou terror.",3.2),
+ ("Azul com rosa: ficção científica.",3.2),
+ ("Ninguém mexeu no cenário. O desenho é exatamente o mesmo.",4.4),
+ ("Repara: a cor esfria, a luz apaga, e o clima muda na hora.",4.6),
+ ("Em Matrix, o mundo simulado é esverdeado. Você sente, antes de entender.",4.6),
+ ("Então, define a cor antes de gravar a cena.",4.2)],
+'angulo-e-poder':[
+ ("Quem manda nessa cena?",3.4),
+ ("Com a câmera baixa, olhando pra cima, ele parece gigante.",3.8),
+ ("Com a câmera alta, olhando pra baixo, ele parece indefeso.",3.8),
+ ("E na altura dos olhos, vocês dois ficam iguais.",3.4),
+ ("Ele não mudou de pose. Só a câmera mudou de altura.",4.4),
+ ("Em um diálogo, mostra um de baixo, e o outro de cima. Já dá pra ver quem manda.",4.8),
+ ("Cidadão Kane, de mil novecentos e quarenta e um, ficou famoso pela câmera baixa.",4.4),
+ ("Antes de gravar, decide: quem manda na cena?",4.2)]}
+if len(sys.argv)>4: R={k:R[k] for k in sys.argv[4:]}  # opcional: só estes reels
+FIX={'kˈɐ̃ny':'kˈeɪn','dˈoli':'dˈɔli','zˈʊm':'zˈu\u0303ŋ'}
 k=Kokoro(D+'/kokoro-v1.0.onnx',D+'/voices-v1.0.bin')
 for r,ls in R.items():
     t=0; T=[]; parts=[]
