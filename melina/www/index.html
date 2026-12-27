@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Melina · Sono do bebê</title>
+
+<!-- PWA: ícone e instalação na tela inicial -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1A1712">
+
+<!-- iOS (Safari) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Melina">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<!-- Favicon / ícone genérico -->
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<script src="vendor/chart.umd.js"></script>
+<style>
+  /* fontes embutidas: funcionam sem internet */
+  @font-face{ font-family:'Fredoka'; src:url('fonts/fredoka-latin-wght-normal.woff2') format('woff2'); font-weight:300 700; font-display:swap; }
+  @font-face{ font-family:'Nunito Sans'; src:url('fonts/nunito-sans-latin-wght-normal.woff2') format('woff2'); font-weight:200 1000; font-display:swap; }
+  :root{
+    --yellow:#FFC629;
+    --yellow-deep:#E8A400;
+    --yellow-pale:#FFF4D6;
+    --black:#1A1712;
+    --charcoal:#2B271F;
+    --white:#FFFDF7;
+    --line: rgba(26,23,18,0.10);
+    --radius: 18px;
+    --shadow: 0 10px 30px rgba(26,23,18,0.10);
+
+    /* ---- tema (padrão / claro) ---- */
+    --bg: var(--white);
+    --surface: var(--white);
+    --text: var(--black);
+    --text-muted: #7a7364;
+    --text-faint: #8a8272;
+    --input-bg: var(--white);
+    --pale: var(--yellow-pale);
+  }
+  body.dark, #app.dark{
+    color-scheme:dark;
+    --bg:#15130F;
+    --surface:#242019;
+    --text:#FFFDF7;
+    --text-muted: rgba(255,253,247,0.68);
+    --text-faint: rgba(255,253,247,0.5);
+    --input-bg:#2B271F;
+    --pale: rgba(255,198,41,0.14);
+    --line: rgba(255,253,247,0.12);
+    --shadow: 0 10px 24px rgba(0,0,0,0.4);
+  }
+  #app.dark .seg-opt.active{ background:var(--yellow); color:var(--black); }
+  #app.dark .btn-outline{ border-color:var(--text); color:var(--text); }
+  #app.dark .event-del{ color:#ff6b57; }
+  #app.dark .empty-state .ico{ opacity:.85; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:'Nunito Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing:antialiased;
+    overscroll-behavior:none;
+    touch-action:manipulation;
+    transition: background .25s ease, color .25s ease;
+  }
+  h1,h2,h3,h4,.display{ font-family:'Fredoka', sans-serif; font-weight:600; letter-spacing:.2px; }
+
+  /* ---------- App shell ---------- */
+  #app{
+    max-width:480px;
+    margin:0 auto;
+    min-height:100vh;
+    min-height:100dvh;
+    display:flex;
+    flex-direction:column;
+    background:var(--bg);
+    position:relative;
+    box-shadow: 0 0 60px rgba(0,0,0,0.06);
+    transition: background .25s ease;
+  }
+
+  .hex-strip{
+    height:10px; box-sizing:content-box;
+    border-top: env(safe-area-inset-top, 0px) solid var(--black); background-clip:padding-box;
+    background-image: repeating-linear-gradient(135deg, var(--black) 0 8px, var(--yellow) 8px 16px);
+    opacity:.9;
+  }
+
+  header.topbar{
+    padding:18px 20px 14px;
+    background: var(--black);
+    color:var(--white);
+    display:flex;
+    align-items:center;
+    gap:12px;
+    position:relative;
+    overflow:hidden;
+  }
+  header.topbar::after{
+    content:"";
+    position:absolute; inset:0;
+    background-image: radial-gradient(circle at 90% -10%, rgba(255,198,41,0.25), transparent 55%);
+    pointer-events:none;
+  }
+  .bee-logo{ width:40px; height:40px; flex-shrink:0; }
+  .brand{ display:flex; flex-direction:column; line-height:1.1; }
+  .brand b{ font-family:'Fredoka'; font-size:1.35rem; color:var(--yellow); }
+  .brand span{ font-size:.72rem; color:rgba(255,253,247,0.7); font-weight:600; letter-spacing:.4px; text-transform:uppercase;}
+  .topbar-baby{ margin-left:auto; text-align:right; }
+  .topbar-baby b{ font-size:.85rem; display:block; }
+  .topbar-baby span{ font-size:.68rem; color:rgba(255,253,247,0.6); }
+  .theme-toggle{
+    width:32px;height:32px;border-radius:50%; background:rgba(255,253,247,0.12); border:1px solid rgba(255,253,247,0.25);
+    color:var(--white); font-size:.95rem; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-left:10px;
+  }
+
+  main{ flex:1; padding: 18px 16px calc(96px + env(safe-area-inset-bottom)); }
+  .view{ display:none; animation: fadeIn .25s ease; }
+  .view.active{ display:block; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+  /* ---------- cards ---------- */
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius: var(--radius);
+    padding:18px;
+    box-shadow: var(--shadow);
+    margin-bottom:16px;
+  }
+  .card h3{ margin:0 0 10px; font-size:1rem; }
+  .eyebrow{
+    font-size:.7rem; font-weight:800; text-transform:uppercase; letter-spacing:.6px;
+    color: var(--yellow-deep); margin-bottom:6px; display:flex; align-items:center; gap:6px;
+  }
+  .eyebrow .hexdot{ width:8px;height:8px; background:var(--yellow); clip-path: polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); }
+
+  /* ---------- Home status hero (anel de previsão) ---------- */
+  .status-hero{
+    background: linear-gradient(160deg, var(--black) 0%, #322c22 100%);
+    color:var(--white);
+    border-radius: 22px;
+    padding:18px 20px 16px;
+    position:relative;
+    overflow:hidden;
+    margin-bottom:14px;
+    text-align:center;
+  }
+  .status-hero::before{
+    content:"";
+    position:absolute; right:-30px; top:-30px; width:160px;height:160px;
+    background: conic-gradient(from 0deg, var(--yellow), transparent 40%);
+    opacity:.18; border-radius:50%;
+    pointer-events:none;
+  }
+  .timer-cat-row-wrap{ position:relative; z-index:1; margin:0 -20px; }
+  .timer-cat-row-wrap::before{
+    content:""; position:absolute; top:0; left:0; bottom:0; width:28px; pointer-events:none; z-index:2;
+    background: linear-gradient(to right, var(--black), transparent);
+    opacity:.9; transition:opacity .2s ease;
+  }
+  .timer-cat-row-wrap::after{
+    content:""; position:absolute; top:0; right:0; bottom:0; width:28px; pointer-events:none; z-index:2;
+    background: linear-gradient(to left, var(--black), transparent);
+    opacity:.9; transition:opacity .2s ease;
+  }
+  .timer-cat-row-wrap.at-start::before{ opacity:0; }
+  .timer-cat-row-wrap.at-end::after{ opacity:0; }
+  .hero-top-row{ display:flex; align-items:center; justify-content:space-between; position:relative; z-index:1; }
+  .hero-avatar{
+    width:36px;height:36px;border-radius:50%; background:var(--yellow); color:var(--black);
+    display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0;
+  }
+  .status-hero .state-label{ font-size:.72rem; text-transform:uppercase; letter-spacing:.6px; color:var(--yellow); font-weight:800; }
+  .alarm-toggle{
+    width:36px;height:36px;border-radius:50%; background:rgba(255,253,247,0.12); border:1px solid rgba(255,253,247,0.25);
+    color:var(--white); font-size:1.05rem; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .alarm-toggle.active{ background:var(--yellow); color:var(--black); border-color:var(--yellow); }
+  .status-hero .state-sub{ font-size:.8rem; color:rgba(255,253,247,0.7); margin-top:10px; }
+
+  .ring-wrap{
+    position:relative; width:210px; height:210px; margin:10px auto 6px;
+  }
+  .ring-svg{ width:100%; height:100%; transform:rotate(-90deg); }
+  .ring-bg{ fill:none; stroke:rgba(255,253,247,0.12); stroke-width:10; }
+  .ring-fg{
+    fill:none; stroke:var(--yellow); stroke-width:10; stroke-linecap:round;
+    stroke-dasharray:540.35; stroke-dashoffset:540.35;
+    transition: stroke-dashoffset .6s ease;
+  }
+  .ring-center{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    pointer-events:none;
+  }
+  .ring-center .state-big{ font-family:'Fredoka'; font-size:.95rem; color:rgba(255,253,247,0.85); max-width:140px; }
+  .ring-center .countdown{ display:flex; align-items:baseline; gap:4px; }
+  .ring-center .num{ font-family:'Fredoka'; font-size:2rem; color:var(--yellow); line-height:1; }
+  .ring-center .unit{ font-size:.66rem; color:rgba(255,253,247,0.65); max-width:140px; line-height:1.3; }
+
+  .ring-markers{ position:absolute; inset:0; pointer-events:none; }
+  .ring-marker{
+    position:absolute; transform:translate(-50%,-50%);
+    background:#2B271F; border:1px dashed rgba(255,198,41,0.55); border-radius:16px;
+    padding:3px 7px; display:flex; align-items:center; gap:3px; font-size:.6rem; color:var(--yellow); white-space:nowrap;
+  }
+  .ring-marker .rm-ico{ font-size:.7rem; }
+
+  .ring-bounds{ display:flex; justify-content:space-between; padding:0 6px; margin-top:2px; }
+  .rb-item{ display:flex; align-items:center; gap:5px; font-size:.72rem; color:rgba(255,253,247,0.75); }
+  .rb-item .ico{ font-size:.85rem; }
+
+  .hero-quick-row{ display:flex; justify-content:center; gap:14px; margin-top:16px; }
+  .hero-quick-row button{
+    width:44px;height:44px;border-radius:50%; background:rgba(255,253,247,0.1); border:1px solid rgba(255,253,247,0.2);
+    font-size:1.15rem; display:flex; align-items:center; justify-content:center; color:var(--white);
+  }
+  .hero-quick-row button:active{ background:var(--yellow); }
+  .hero-quick-row button.on{ background:var(--yellow); }
+
+  .timer-cat-row{
+    display:flex; gap:8px; overflow-x:auto; padding:12px 20px 4px;
+    -ms-overflow-style:none; scrollbar-width:none;
+    -webkit-overflow-scrolling:touch; touch-action:pan-x; overscroll-behavior-x:contain;
+  }
+  .timer-cat-row::-webkit-scrollbar{ display:none; }
+  .cat-chip{
+    flex-shrink:0; display:flex; align-items:center; gap:5px; padding:7px 12px; border-radius:20px;
+    background:rgba(255,253,247,0.08); border:1px solid rgba(255,253,247,0.18); color:rgba(255,253,247,0.75);
+    font-size:.72rem; font-weight:700;
+  }
+  .cat-chip .cc-ico{ font-size:.9rem; }
+  .cat-chip.active{ background:var(--yellow); border-color:var(--yellow); color:var(--black); }
+  .cat-chip:disabled{ opacity:.4; }
+
+  .mini-bar{
+    display:flex; align-items:center; gap:10px; background:rgba(255,253,247,0.08); border:1px solid rgba(255,253,247,0.15);
+    border-radius:14px; padding:10px 12px; margin-top:16px;
+  }
+  .mini-bar .mini-ico{ font-size:1.2rem; flex-shrink:0; }
+  .mini-info{ flex:1; text-align:left; }
+  .mini-info b{ font-size:.75rem; display:block; margin-bottom:4px; font-weight:800; }
+  .mini-track{ height:5px; border-radius:6px; background:rgba(255,253,247,0.15); overflow:hidden; }
+  .mini-fill{ height:100%; background:var(--yellow); width:0%; transition: width .6s ease; }
+  .mini-play{
+    width:34px;height:34px;border-radius:50%; background:var(--yellow); color:var(--black); font-size:.9rem; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  .alarm-banner{
+    position:fixed; top:calc(10px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+    width:calc(100% - 32px); max-width:448px; background:var(--black); color:var(--white); border:2px solid var(--yellow);
+    border-radius:16px; padding:12px 14px; display:flex; align-items:center; gap:10px; z-index:200;
+    box-shadow:0 10px 30px rgba(0,0,0,.35); animation: slideUp .25s ease;
+  }
+  .alarm-banner.hidden{ display:none; }
+  .alarm-banner .ico{ font-size:1.4rem; }
+  .alarm-banner b{ font-size:.85rem; display:block; }
+  .alarm-banner span{ font-size:.72rem; color:rgba(255,253,247,0.75); }
+  .alarm-banner button{ margin-left:auto; background:none; color:var(--yellow); font-size:1rem; font-weight:900; }
+
+  .notif-preview{
+    display:flex; gap:10px; align-items:flex-start; text-align:left;
+    background:var(--surface); border-radius:16px; padding:12px 14px; margin-bottom:16px;
+    box-shadow: var(--shadow); border:1px solid var(--line);
+  }
+  .notif-preview .notif-ico{
+    width:34px;height:34px;border-radius:50%; background:var(--black); color:var(--yellow);
+    display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0;
+  }
+  .notif-preview b{ font-size:.8rem; display:block; }
+  .notif-preview p{ font-size:.75rem; color:var(--text-muted); margin:2px 0 0; line-height:1.4; }
+  .notif-preview.hidden{ display:none; }
+
+  /* ---------- Status grid (acompanhe tudo) ---------- */
+  .status-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:18px; }
+  .status-card{
+    background:var(--pale); border:1px solid var(--line); border-radius:18px; padding:14px 10px;
+    display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center;
+  }
+  .status-card .ico{
+    width:42px;height:42px;border-radius:50%; background:var(--surface);
+    display:flex; align-items:center; justify-content:center; font-size:1.25rem; box-shadow: var(--shadow);
+  }
+  .status-card b{ font-size:.78rem; }
+  .status-card .ago{ font-size:.66rem; color:var(--text-muted); font-weight:700; }
+
+  button{ font-family:inherit; color:inherit; cursor:pointer; border:none; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
+  .btn{
+    padding:12px 16px; border-radius:14px; font-weight:800; font-size:.88rem;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    transition: transform .1s ease;
+  }
+  .btn:active{ transform: scale(.96); }
+  .btn-primary{ background:var(--yellow); color:var(--black); flex:1; }
+  .btn-ghost{ background:rgba(255,253,247,0.12); color:var(--white); border:1px solid rgba(255,253,247,0.25); flex:1; }
+  .btn-outline{ background:transparent; border:2px solid var(--black); color:var(--black); }
+  .btn-block{ width:100%; }
+  .btn-sm{ padding:8px 12px; font-size:.75rem; border-radius:10px; }
+
+  .quick-grid{ display:grid; grid-template-columns: repeat(4,1fr); gap:10px; margin-bottom:18px; }
+  .quick-item{
+    background:var(--pale); border-radius:16px; padding:12px 6px; text-align:center;
+    display:flex; flex-direction:column; align-items:center; gap:6px; border:1px solid var(--line);
+  }
+  .quick-item .ico{ font-size:1.3rem; }
+  .quick-item span{ font-size:.65rem; font-weight:800; color:var(--text-muted); }
+
+  .summary-row{ display:flex; gap:12px; }
+  .summary-box{ flex:1; background:var(--pale); border-radius:14px; padding:12px; text-align:center; }
+  .summary-box b{ display:block; font-family:'Fredoka'; font-size:1.25rem; }
+  .summary-box span{ font-size:.65rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; }
+
+  /* ---------- Tracker ---------- */
+  .type-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:18px; }
+  .type-btn{
+    background:var(--surface); border:1px solid var(--line); border-radius:16px;
+    padding:14px 6px; display:flex; flex-direction:column; align-items:center; gap:8px; box-shadow: var(--shadow);
+  }
+  .type-btn .ico{
+    width:38px;height:38px; border-radius:50%; background:var(--pale);
+    display:flex; align-items:center; justify-content:center; font-size:1.2rem;
+  }
+  .type-btn span{ font-size:.7rem; font-weight:800; }
+  .type-btn:active .ico{ background:var(--yellow); }
+
+  .event-item{
+    display:flex; align-items:center; gap:12px; padding:12px 4px; border-bottom:1px solid var(--line);
+  }
+  .event-item:last-child{ border-bottom:none; }
+  .event-ico{
+    width:38px;height:38px; border-radius:50%; background:var(--pale);
+    display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0;
+  }
+  .event-info{ flex:1; }
+  .event-info b{ font-size:.85rem; display:block; }
+  .event-info span{ font-size:.72rem; color:var(--text-muted); }
+  .event-del{ background:none; color:#b5271a; font-size:.7rem; font-weight:800; padding:6px; }
+
+  .empty-state{ text-align:center; padding:30px 10px; color:var(--text-faint); }
+  .empty-state .ico{ font-size:2rem; margin-bottom:8px; }
+  .empty-state p{ font-size:.85rem; margin:0; }
+
+  /* ---------- Trends ---------- */
+  .chart-wrap{ position:relative; height:220px; }
+  .legend-note{ font-size:.72rem; color:var(--text-faint); margin-top:8px; }
+  .trend-avg{
+    text-align:center; font-size:.8rem; font-weight:800; color:var(--text);
+    background:var(--pale); border-radius:12px; padding:8px; margin-top:12px;
+  }
+  .trend-avg b{ color:var(--yellow-deep); font-family:'Fredoka'; }
+
+  /* ---------- Sounds ---------- */
+  .sound-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+  .sound-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:16px 14px;
+    text-align:center; position:relative; box-shadow: var(--shadow);
+  }
+  .sound-card.playing{ background:var(--black); color:var(--white); border-color:var(--black); }
+  .sound-card .blob{
+    width:56px;height:56px; border-radius:50%; margin:0 auto 10px; display:flex; align-items:center; justify-content:center;
+    font-size:1.7rem; background: radial-gradient(circle at 30% 30%, var(--yellow-pale), var(--yellow) 70%);
+    box-shadow: inset 0 -6px 10px rgba(26,23,18,0.12);
+  }
+  .sound-card.playing .blob{ background: radial-gradient(circle at 30% 30%, #FFF4D6, #E8A400 75%); }
+  .sound-card b{ font-size:.8rem; display:block; margin-bottom:2px; }
+  .sound-card span.desc{ font-size:.65rem; opacity:.7; display:block; margin-bottom:12px; }
+  .sound-toggle{
+    width:100%; padding:9px; border-radius:12px; background:var(--yellow); color:var(--black); font-weight:800; font-size:.72rem;
+  }
+  .sound-card.playing .sound-toggle{ background:var(--yellow); }
+
+  .sound-controls{
+    position:fixed; bottom:calc(74px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:calc(100% - 32px); max-width:448px;
+    background:var(--black); color:var(--white); border-radius:16px; padding:12px 16px;
+    display:flex; align-items:center; gap:12px; box-shadow:0 10px 30px rgba(0,0,0,.3); z-index:40;
+  }
+  .sound-controls.hidden{ display:none; }
+  /* a barra de som não pode cobrir o fim da página */
+  main:has(~ .sound-controls:not(.hidden)){ padding-bottom: calc(180px + env(safe-area-inset-bottom)); }
+  .sound-controls .info{ flex:1; }
+  .sound-controls b{ font-size:.8rem; display:block; }
+  .sound-controls input[type=range]{ width:100%; accent-color:var(--yellow); }
+  .sound-controls select{ background:rgba(255,255,255,0.1); color:var(--white); border:1px solid rgba(255,255,255,0.2); border-radius:8px; padding:4px 6px; font-size:.7rem; }
+  .sound-controls .stopbtn{ background:var(--yellow); color:var(--black); border-radius:50%; width:36px;height:36px; font-weight:900; }
+
+  /* ---------- Courses ---------- */
+  .course-progress-wrap{ display:flex; align-items:center; gap:10px; margin-bottom:18px; }
+  .course-progress-track{ flex:1; height:8px; border-radius:8px; background:var(--pale); overflow:hidden; }
+  .course-progress-bar{ height:100%; background:var(--yellow); border-radius:8px; width:0%; transition: width .4s ease; }
+  .course-progress-label{ font-size:.75rem; font-weight:800; color:var(--yellow-deep); flex-shrink:0; }
+
+  .timeline{ position:relative; padding-left:34px; }
+  .timeline::before{
+    content:""; position:absolute; left:14px; top:6px; bottom:6px; width:2px; background:var(--line);
+  }
+  .chapter{ position:relative; margin-bottom:14px; }
+  .chapter-num{
+    position:absolute; left:-34px; top:14px; width:30px;height:30px; border-radius:50%; background:var(--surface);
+    border:2px solid var(--yellow); color:var(--text); font-family:'Fredoka'; font-weight:700;
+    display:flex; align-items:center; justify-content:center; font-size:.85rem; flex-shrink:0; z-index:2;
+  }
+  .chapter.read .chapter-num{ background:var(--yellow); color:var(--black); }
+  .chapter-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:16px; overflow:hidden; box-shadow: var(--shadow);
+  }
+  .chapter-head{
+    padding:14px 16px; display:flex; align-items:center; gap:12px; width:100%; background:none; text-align:left;
+  }
+  .chapter-head b{ font-size:.85rem; flex:1; }
+  .chapter-head .chev{ transition: transform .2s ease; font-size:.8rem; color:var(--text-faint); }
+  .chapter.open .chev{ transform:rotate(180deg); }
+  .chapter-body{ max-height:0; overflow:hidden; transition: max-height .3s ease; padding:0 16px; }
+  .chapter.open .chapter-body{ max-height:900px; padding:0 16px 16px; }
+  .chapter-body p{ font-size:.82rem; line-height:1.55; color:var(--text-muted); margin:0 0 8px; }
+
+  /* ---------- bottom nav ---------- */
+  nav.bottom-nav{
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px;
+    background:var(--black); display:flex; justify-content:space-around; padding:10px 6px calc(10px + env(safe-area-inset-bottom));
+    z-index:30; border-top:3px solid var(--yellow);
+  }
+  .nav-btn{ background:none; color:rgba(255,253,247,0.55); display:flex; flex-direction:column; align-items:center; gap:3px; flex:1; padding:4px; }
+  .nav-btn .ico{ font-size:1.25rem; }
+  .nav-btn span{ font-size:.6rem; font-weight:800; text-transform:uppercase; letter-spacing:.3px; }
+  .nav-btn.active{ color:var(--yellow); }
+
+  /* ---------- modal ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(26,23,18,0.55); display:flex; align-items:flex-end; justify-content:center; z-index:100;
+  }
+  .modal-overlay.hidden{ display:none; }
+  .modal-sheet{
+    background:var(--surface); width:100%; max-width:480px; border-radius:24px 24px 0 0; padding:22px 20px calc(24px + env(safe-area-inset-bottom));
+    max-height:88vh; overflow-y:auto; animation: slideUp .25s ease;
+  }
+  @keyframes slideUp{ from{ transform:translateY(30px); opacity:0;} to{ transform:translateY(0); opacity:1;} }
+  .modal-sheet h2{ margin:0 0 4px; font-size:1.2rem; }
+  .modal-sheet .sub{ font-size:.78rem; color:var(--text-faint); margin-bottom:16px; }
+  .field{ margin-bottom:14px; }
+  .field label{ font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.4px; color:var(--text-muted); display:block; margin-bottom:6px; }
+  .field input, .field select, .field textarea{
+    width:100%; padding:12px 14px; border-radius:12px; border:2px solid var(--line); font-family:inherit; font-size:16px; background:var(--input-bg); color:var(--text); -webkit-appearance:none; appearance:none;
+  }
+  .field input:focus, .field select:focus{ outline:none; border-color:var(--yellow-deep); }
+  .modal-actions{ display:flex; gap:10px; margin-top:6px; }
+  .close-x{ position:absolute; top:16px; right:16px; background:var(--pale); width:32px;height:32px; border-radius:50%; font-weight:900; }
+  .modal-sheet{ position:relative; }
+
+  .segmented{ display:flex; gap:8px; flex-wrap:wrap; }
+  .seg-opt{
+    padding:9px 14px; border-radius:20px; border:2px solid var(--line); font-size:.78rem; font-weight:700; background:var(--surface);
+  }
+  .seg-opt.active{ background:var(--black); color:var(--yellow); border-color:var(--black); }
+
+  .topbar-baby{ background:none; color:var(--white); padding:4px 0; }
+  .modal-actions .btn{ min-width:0; }
+  .event-info{ min-width:0; overflow-wrap:anywhere; }
+  .event-edit{ background:none; color:var(--text-muted); font-size:.7rem; font-weight:800; padding:6px; }
+  .day-head{ font-size:.72rem; font-weight:800; color:var(--text-muted); padding:14px 4px 4px; text-transform:capitalize; }
+  .day-head:first-child{ padding-top:2px; }
+  .sleep-reco{ text-align:center; margin:10px 0 0; }
+  .link-btn{ background:none; color:var(--text-muted); font-size:.8rem; font-weight:700; text-decoration:underline; padding:12px; width:100%; }
+  .link-btn.danger{ color:#c0392b; }
+  #app.dark .link-btn.danger{ color:#ff6b57; }
+  .toast{
+    position:fixed; left:50%; bottom:calc(92px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:210;
+    width:max-content; max-width:calc(100% - 32px); background:var(--black); color:var(--white); border:1px solid var(--yellow); border-radius:14px;
+    padding:12px 16px; font-size:.8rem; font-weight:700; display:flex; gap:14px; align-items:center; box-shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  .toast.hidden{ display:none; }
+  .toast button{ background:none; color:var(--yellow); font-weight:900; font-size:.8rem; padding:4px; }
+  button:focus-visible, input:focus-visible, select:focus-visible{ outline:3px solid var(--yellow-deep); outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important; } }
+
+  ::-webkit-scrollbar{ width:0; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="toast hidden" id="toast" role="status"><span id="toast-msg"></span><button id="toast-action"></button></div>
+
+  <div class="alarm-banner hidden" id="alarm-banner" role="alert">
+    <span class="ico">🐝</span>
+    <div><b>Hora da soneca!</b><span>O horário previsto chegou.</span></div>
+    <button aria-label="Fechar aviso" onclick="dismissAlarmBanner()">✕</button>
+  </div>
+
+  <!-- ONBOARDING -->
+  <div id="onboarding" class="modal-overlay">
+    <div class="modal-sheet">
+      <h2>🐝 Bem-vindo(a) ao Melina</h2>
+      <p class="sub">Vamos conhecer seu bebê para montar previsões de sono personalizadas.</p>
+      <div class="field">
+        <label for="ob-name">Nome do bebê</label>
+        <input id="ob-name" type="text" maxlength="40" autocomplete="off" placeholder="Ex: Sofia">
+      </div>
+      <div class="field">
+        <label for="ob-birth">Data de nascimento</label>
+        <input id="ob-birth" type="date">
+      </div>
+      <div class="field">
+        <label>Ícone</label>
+        <div class="segmented" id="ob-icon-group">
+          <button type="button" class="seg-opt active" data-icon="🐝">🐝</button>
+          <button type="button" class="seg-opt" data-icon="👶">👶</button>
+          <button type="button" class="seg-opt" data-icon="🍯">🍯</button>
+          <button type="button" class="seg-opt" data-icon="🌻">🌻</button>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block" onclick="finishOnboarding()">Começar</button>
+      <button class="link-btn" onclick="chooseBackup()">Já uso o Melina: restaurar backup</button>
+    </div>
+  </div>
+
+  <div class="hex-strip"></div>
+  <header class="topbar">
+    <svg class="bee-logo" viewBox="0 0 64 64" fill="none">
+      <ellipse cx="32" cy="36" rx="16" ry="14" fill="#FFC629"/>
+      <path d="M18 30 Q32 22 46 30" stroke="#1A1712" stroke-width="5" fill="none"/>
+      <path d="M18 38 Q32 30 46 38" stroke="#1A1712" stroke-width="5" fill="none"/>
+      <path d="M18 46 Q32 40 46 46" stroke="#1A1712" stroke-width="5" fill="none"/>
+      <circle cx="32" cy="20" r="9" fill="#1A1712"/>
+      <circle cx="28" cy="19" r="1.6" fill="#FFC629"/>
+      <circle cx="36" cy="19" r="1.6" fill="#FFC629"/>
+      <path d="M24 12 L18 4" stroke="#1A1712" stroke-width="3" stroke-linecap="round"/>
+      <path d="M40 12 L46 4" stroke="#1A1712" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="14" cy="30" rx="9" ry="6" fill="#FFFDF7" opacity="0.85" transform="rotate(-20 14 30)"/>
+      <ellipse cx="50" cy="30" rx="9" ry="6" fill="#FFFDF7" opacity="0.85" transform="rotate(20 50 30)"/>
+    </svg>
+    <div class="brand"><b>Melina</b><span>sono do bebê</span></div>
+    <button class="topbar-baby" onclick="openSettings()" aria-label="Abrir perfil do bebê e backup">
+      <b id="tb-name">—</b>
+      <span id="tb-age">—</span>
+    </button>
+    <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" aria-label="Alternar modo claro/escuro" title="Alternar modo claro/escuro">🌙</button>
+  </header>
+
+  <main>
+
+    <!-- HOME -->
+    <section id="view-home" class="view active">
+      <div class="status-hero">
+        <div class="hero-top-row">
+          <div class="hero-avatar" id="hero-avatar">🐝</div>
+          <div class="state-label" id="home-state-label">STATUS ATUAL</div>
+          <button class="alarm-toggle" id="alarm-toggle" onclick="toggleAlarm()" aria-label="Alarme de soneca" title="Ativar alarme de soneca">🔕</button>
+        </div>
+
+        <div class="timer-cat-row-wrap at-start" id="timer-cat-row-wrap">
+          <div class="timer-cat-row" id="timer-cat-row"></div>
+        </div>
+
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 210 210">
+            <circle class="ring-bg" cx="105" cy="105" r="86"></circle>
+            <circle class="ring-fg" id="ring-progress" cx="105" cy="105" r="86"></circle>
+          </svg>
+          <div class="ring-markers" id="ring-markers"></div>
+          <div class="ring-center">
+            <div class="state-big" id="home-state-big">Carregando…</div>
+            <div class="countdown"><span class="num" id="home-countdown-num">--</span></div>
+            <div class="unit" id="home-countdown-unit"></div>
+          </div>
+        </div>
+        <div class="ring-bounds" id="ring-bounds">
+          <div class="rb-item"><span class="ico">🌅</span><span id="ring-wake-time">—</span></div>
+          <div class="rb-item"><span class="ico">🌙</span><span id="ring-bed-time">—</span></div>
+        </div>
+        <div class="state-sub" id="home-state-sub">—</div>
+
+        <div class="mini-bar">
+          <span class="mini-ico" id="mini-ico">☀️</span>
+          <div class="mini-info">
+            <b id="mini-label">Carregando…</b>
+            <div class="mini-track"><div class="mini-fill" id="mini-fill"></div></div>
+          </div>
+          <button class="mini-play" id="mini-play" aria-label="Iniciar ou parar cronômetro" onclick="toggleTimerFromHome()">▶</button>
+        </div>
+      </div>
+
+      <div class="notif-preview hidden" id="home-notif">
+        <div class="notif-ico">🐝</div>
+        <div><b id="home-notif-title">—</b><p id="home-notif-body">—</p></div>
+      </div>
+
+      <div class="eyebrow" style="margin-bottom:8px;"><span class="hexdot"></span>Acompanhe sono, alimentação e mais</div>
+      <div class="status-grid" id="home-status-grid"></div>
+
+      <div class="card">
+        <div class="eyebrow"><span class="hexdot"></span>Resumo de hoje</div>
+        <div class="summary-row">
+          <div class="summary-box"><b id="sum-sleep">0h</b><span>Sono total</span></div>
+          <div class="summary-box"><b id="sum-naps">0</b><span>Sonecas</span></div>
+          <div class="summary-box"><b id="sum-feeds">0</b><span>Mamadas</span></div>
+        </div>
+        <p class="legend-note sleep-reco" id="sleep-reco"></p>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow"><span class="hexdot"></span>Últimos registros</div>
+        <div id="home-recent"></div>
+      </div>
+    </section>
+
+    <!-- TRACKER -->
+    <section id="view-tracker" class="view">
+      <h3 style="margin:0 0 14px;">O que aconteceu?</h3>
+      <div class="type-grid">
+        <button class="type-btn" onclick="openEventModal('nap')"><span class="ico">☀️</span><span>Soneca</span></button>
+        <button class="type-btn" onclick="openEventModal('night')"><span class="ico">🌙</span><span>Sono noturno</span></button>
+        <button class="type-btn" onclick="openEventModal('feed')"><span class="ico">🍼</span><span>Alimentação</span></button>
+        <button class="type-btn" onclick="openEventModal('diaper')"><span class="ico">🧷</span><span>Fralda</span></button>
+        <button class="type-btn" onclick="openEventModal('pump')"><span class="ico">🫙</span><span>Extração</span></button>
+        <button class="type-btn" onclick="openEventModal('med')"><span class="ico">💊</span><span>Remédio</span></button>
+        <button class="type-btn" onclick="openEventModal('bath')"><span class="ico">🛁</span><span>Banho</span></button>
+        <button class="type-btn" onclick="openEventModal('note')"><span class="ico">📝</span><span>Nota</span></button>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow"><span class="hexdot"></span>Histórico</div>
+        <div id="tracker-list"></div>
+      </div>
+    </section>
+
+    <!-- TRENDS -->
+    <section id="view-trends" class="view">
+      <h3 style="margin:0 0 14px;">Tendências</h3>
+      <div class="card">
+        <div class="eyebrow"><span class="hexdot"></span>Horas de sono · últimos 7 dias</div>
+        <div class="chart-wrap"><canvas id="chart-sleep"></canvas></div>
+        <div class="trend-avg" id="trend-avg-sleep">Média: <b>—</b></div>
+      </div>
+      <div class="card">
+        <div class="eyebrow"><span class="hexdot"></span>Atividades de hoje</div>
+        <div class="chart-wrap"><canvas id="chart-today"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="eyebrow"><span class="hexdot"></span>Despertares noturnos · últimos 7 dias</div>
+        <div class="chart-wrap"><canvas id="chart-wakings"></canvas></div>
+        <p class="legend-note">Conta as interrupções entre blocos de sono noturno da mesma noite. Ex.: 2 blocos = 1 despertar.</p>
+      </div>
+    </section>
+
+    <!-- SOUNDS -->
+    <section id="view-sounds" class="view">
+      <h3 style="margin:0 0 4px;">Sons para dormir</h3>
+      <p class="legend-note" style="margin-bottom:14px;">Sons gerados ao vivo pelo app — toque para ouvir. Use volume baixo e deixe o aparelho longe do berço.</p>
+      <div class="sound-grid" id="sound-grid"></div>
+    </section>
+
+    <!-- COURSES -->
+    <section id="view-courses" class="view">
+      <h3 style="margin:0 0 4px;">Curso Melina de sono</h3>
+      <p class="legend-note" style="margin-bottom:14px;">Conteúdo educativo em capítulos curtos.</p>
+      <div class="course-progress-wrap">
+        <div class="course-progress-track"><div class="course-progress-bar" id="course-progress-bar"></div></div>
+        <span class="course-progress-label" id="course-progress-label">0%</span>
+      </div>
+      <div class="timeline" id="chapters"></div>
+    </section>
+
+  </main>
+
+  <div class="sound-controls hidden" id="sound-controls">
+    <div class="info">
+      <b id="sc-name">—</b>
+      <input type="range" id="sc-volume" aria-label="Volume" min="0" max="100" value="60">
+    </div>
+    <select id="sc-timer" aria-label="Desligar após">
+      <option value="0">Sem limite</option>
+      <option value="15">15 min</option>
+      <option value="30">30 min</option>
+      <option value="60">60 min</option>
+    </select>
+    <button class="stopbtn" aria-label="Parar som" onclick="stopSound()">■</button>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="home" onclick="switchView('home')"><span class="ico">🏠</span><span>Início</span></button>
+    <button class="nav-btn" data-view="tracker" onclick="switchView('tracker')"><span class="ico">📋</span><span>Registrar</span></button>
+    <button class="nav-btn" data-view="trends" onclick="switchView('trends')"><span class="ico">📈</span><span>Tendências</span></button>
+    <button class="nav-btn" data-view="sounds" onclick="switchView('sounds')"><span class="ico">🎵</span><span>Sons</span></button>
+    <button class="nav-btn" data-view="courses" onclick="switchView('courses')"><span class="ico">🎓</span><span>Curso</span></button>
+  </nav>
+
+  <!-- EVENT MODAL -->
+  <div id="event-modal" class="modal-overlay hidden">
+    <div class="modal-sheet">
+      <button class="close-x" aria-label="Fechar" onclick="closeEventModal()">✕</button>
+      <h2 id="ev-title">Registrar</h2>
+      <p class="sub" id="ev-sub"></p>
+
+      <div class="field" id="ev-field-subtype" style="display:none;">
+        <label>Tipo</label>
+        <div class="segmented" id="ev-subtype-group"></div>
+      </div>
+
+      <div class="field">
+        <label id="ev-start-label" for="ev-start">Início</label>
+        <input type="datetime-local" id="ev-start">
+      </div>
+      <div class="field" id="ev-field-end">
+        <label for="ev-end" id="ev-end-label">Fim (deixe em branco se ainda não terminou)</label>
+        <input type="datetime-local" id="ev-end">
+      </div>
+      <div class="field" id="ev-field-note">
+        <label for="ev-note">Observação (opcional)</label>
+        <input type="text" id="ev-note" maxlength="300" placeholder="Ex: acordou chorando">
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-outline" style="flex:1" onclick="closeEventModal()">Cancelar</button>
+        <button class="btn btn-primary" style="flex:2" onclick="saveEvent()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PERFIL + BACKUP -->
+  <div id="settings-modal" class="modal-overlay hidden">
+    <div class="modal-sheet">
+      <button class="close-x" aria-label="Fechar" onclick="closeSettings()">✕</button>
+      <h2>Perfil e backup</h2>
+      <p class="sub">Os dados ficam só neste aparelho. Faça um backup de vez em quando.</p>
+      <div class="field"><label for="st-name">Nome do bebê</label><input id="st-name" type="text" maxlength="40" autocomplete="off"></div>
+      <div class="field"><label for="st-birth">Data de nascimento</label><input id="st-birth" type="date"></div>
+      <div class="field"><label>Ícone</label><div class="segmented" id="st-icon-group"></div></div>
+      <button class="btn btn-primary btn-block" onclick="saveSettings()">Salvar perfil</button>
+      <div class="modal-actions" style="margin-top:14px;">
+        <button class="btn btn-outline" style="flex:1" onclick="exportBackup()">Fazer backup</button>
+        <button class="btn btn-outline" style="flex:1" onclick="chooseBackup()">Restaurar</button>
+      </div>
+      <button class="link-btn danger" onclick="eraseAll()">Apagar todos os dados</button>
+    </div>
+  </div>
+  <input type="file" id="backup-file" accept=".json,application/json" hidden>
+
+</div>
+
+<script>
+/* ============================================================
+   MELINA · lógica funcional
+   ============================================================ */
+
+const STORAGE_KEY = 'melinaAppState_v1';
+const VALID_TYPES = ['nap','night','feed','diaper','pump','med','bath','note'];
+const BABY_ICONS = ['🐝','👶','🍯','🌻'];
+
+/* Ponte com o app Android (Capacitor). No navegador, NATIVE é false e nada muda. */
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const Native = NATIVE ? window.Capacitor.Plugins : {};
+
+let state = loadState();
+let editingSubtype = null;
+let editingId = null;
+
+/* texto digitado pelo usuário (ou vindo de um backup) nunca entra cru no HTML */
+function esc(v){
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function isDate(v){ return typeof v === 'string' && !isNaN(new Date(v)); }
+
+/* aceita estados antigos ou backups e descarta o que estiver corrompido */
+function normalizeState(raw){
+  const s = (raw && typeof raw === 'object') ? raw : {};
+  const out = { baby:null, events:[] };
+  if(s.baby && /^\d{4}-\d{2}-\d{2}$/.test(s.baby.birth) && isDate(s.baby.birth)){
+    out.baby = { name:String(s.baby.name || 'Bebê').slice(0,40), birth:s.baby.birth,
+                 icon: BABY_ICONS.includes(s.baby.icon) ? s.baby.icon : '🐝' };
+  }
+  const seen = new Set();
+  (Array.isArray(s.events) ? s.events : []).forEach(e=>{
+    if(!e || !VALID_TYPES.includes(e.type) || !isDate(e.start)) return;
+    let id = /^[\w-]+$/.test(e.id) ? String(e.id) : newId();
+    if(seen.has(id)) id = newId();
+    seen.add(id);
+    out.events.push({ id, type:e.type, subtype: e.subtype ? String(e.subtype).slice(0,40) : null,
+      start: new Date(e.start).toISOString(),
+      end: isDate(e.end) ? new Date(e.end).toISOString() : null,
+      note: String(e.note || '').slice(0,300) });
+  });
+  out.events.sort((a,b)=> new Date(a.start) - new Date(b.start));
+  out.courseRead = {};
+  Object.keys(s.courseRead || {}).forEach(k=>{ if(/^\d+$/.test(k) && s.courseRead[k]) out.courseRead[k] = true; });
+  out.alarmEnabled = s.alarmEnabled === true;
+  out.lastAlarmKey = isDate(s.lastAlarmKey) ? s.lastAlarmKey : null;
+  out.theme = s.theme === 'dark' ? 'dark' : 'light';
+  out.timerCategory = VALID_TYPES.includes(s.timerCategory) ? s.timerCategory : 'nap';
+  out.activeTimer = (s.activeTimer && VALID_TYPES.includes(s.activeTimer.type) && isDate(s.activeTimer.start))
+    ? { type:s.activeTimer.type, start:s.activeTimer.start } : null;
+  const snd = s.sound || {};
+  out.sound = { volume: Number.isFinite(snd.volume) ? Math.max(0, Math.min(100, snd.volume)) : 60,
+                timer: [0,15,30,60].includes(snd.timer) ? snd.timer : 0 };
+  return out;
+}
+function loadState(){
+  let raw = null;
+  try{ raw = localStorage.getItem(STORAGE_KEY); }catch(e){}
+  if(!raw) return normalizeState(null);
+  try{ return normalizeState(JSON.parse(raw)); }
+  catch(e){
+    try{ localStorage.setItem(STORAGE_KEY + '_corrompido', raw); }catch(_){} // não perde o conteúdo original
+    return normalizeState(null);
+  }
+}
+function saveState(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); return true; }
+  catch(e){ toast('Não foi possível salvar: armazenamento cheio ou bloqueado.'); return false; }
+}
+
+/* ---------- Aviso rápido (com ação opcional, ex.: Desfazer) ---------- */
+let toastTimer = null;
+function toast(msg, actionLabel, onAction){
+  const el = document.getElementById('toast');
+  const btn = document.getElementById('toast-action');
+  document.getElementById('toast-msg').textContent = msg;
+  btn.style.display = actionLabel ? '' : 'none';
+  btn.textContent = actionLabel || '';
+  btn.onclick = ()=>{ el.classList.add('hidden'); if(onAction) onAction(); };
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> el.classList.add('hidden'), actionLabel ? 7000 : 4000);
+}
+
+/* ---------- Tema (padrão / dark mode) ---------- */
+function isDark(){ return state.theme === 'dark'; }
+function applyTheme(){
+  const app = document.getElementById('app');
+  const dark = isDark();
+  app.classList.toggle('dark', dark);
+  document.body.classList.toggle('dark', dark);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.setAttribute('content', dark ? '#15130F' : '#1A1712');
+  const btn = document.getElementById('theme-toggle');
+  if(btn) btn.textContent = dark ? '☀️' : '🌙';
+}
+function toggleTheme(){
+  state.theme = isDark() ? 'light' : 'dark';
+  saveState();
+  applyTheme();
+  if(document.getElementById('view-trends').classList.contains('active')) renderCharts();
+}
+applyTheme();
+registerServiceWorker(); // ativa cache offline e habilita notificações via Service Worker assim que possível
+
+/* ---------- Onboarding ---------- */
+document.querySelectorAll('#ob-icon-group .seg-opt').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('#ob-icon-group .seg-opt').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+  });
+});
+
+function birthProblem(birth){
+  if(!birth) return 'Por favor, informe a data de nascimento.';
+  const d = parseLocalDate(birth);
+  if(d > new Date()) return 'A data de nascimento não pode estar no futuro.';
+  if(new Date().getFullYear() - d.getFullYear() > 10) return 'Confira o ano da data de nascimento.';
+  return null;
+}
+function finishOnboarding(){
+  const name = document.getElementById('ob-name').value.trim() || 'Bebê';
+  const birth = document.getElementById('ob-birth').value;
+  const icon = document.querySelector('#ob-icon-group .seg-opt.active').dataset.icon;
+  const problem = birthProblem(birth);
+  if(problem){ alert(problem); return; }
+  state.baby = { name, birth, icon };
+  saveState();
+  document.getElementById('onboarding').classList.add('hidden');
+  renderAll();
+}
+
+if(state.baby){ document.getElementById('onboarding').classList.add('hidden'); }
+
+/* ---------- Age / wake-window logic ---------- */
+/* 'AAAA-MM-DD' no fuso local — new Date('AAAA-MM-DD') lê em UTC e, no Brasil, volta um dia */
+function parseLocalDate(ymd){
+  const [y,m,d] = ymd.split('-').map(Number);
+  return new Date(y, m-1, d);
+}
+function ageInMonths(birthISO){
+  const b = parseLocalDate(birthISO);
+  const n = new Date();
+  let months = (n.getFullYear()-b.getFullYear())*12 + (n.getMonth()-b.getMonth());
+  if(n.getDate() < b.getDate()) months -= 1;
+  return Math.max(0, months);
+}
+function ageLabel(birthISO){
+  const plural = (n,one,many)=> n + ' ' + (n===1 ? one : many);
+  const m = ageInMonths(birthISO);
+  if(m < 1){
+    const days = Math.max(0, Math.round((dayStart(new Date()) - parseLocalDate(birthISO))/86400000));
+    return plural(days,'dia','dias');
+  }
+  if(m < 24) return plural(m,'mês','meses');
+  const rest = m % 12;
+  return plural(Math.floor(m/12),'ano','anos') + (rest ? ' e ' + plural(rest,'mês','meses') : '');
+}
+const WAKE_WINDOW_TABLE = [
+  {max:1, min:60}, {max:2, min:75}, {max:3, min:90}, {max:4, min:105},
+  {max:6, min:135}, {max:9, min:165}, {max:12, min:195}, {max:18, min:240},
+  {max:24, min:300}, {max:36, min:360}, {max:999, min:420}
+];
+function baseWakeWindow(months){
+  for(const row of WAKE_WINDOW_TABLE) if(months <= row.max) return row.min;
+  return 420;
+}
+const TOTAL_SLEEP_TABLE = [
+  {max:3, label:'14–17h'}, {max:11, label:'12–15h'}, {max:35, label:'11–14h'}, {max:60, label:'10–13h'}
+];
+function recommendedSleepLabel(months){
+  for(const row of TOTAL_SLEEP_TABLE) if(months <= row.max) return row.label;
+  return '10–13h';
+}
+
+/* ---------- Events helpers ---------- */
+function addEvent(ev){
+  ev.id = newId();
+  state.events.push(ev);
+  sortEvents();
+  saveState();
+}
+function sortEvents(){ state.events.sort((a,b)=> new Date(a.start) - new Date(b.start)); }
+function deleteEvent(id){
+  const removed = state.events.find(e=>e.id===id);
+  if(!removed) return;
+  state.events = state.events.filter(e=>e.id!==id);
+  saveState();
+  renderAll();
+  toast('Registro excluído.', 'Desfazer', ()=>{ state.events.push(removed); sortEvents(); saveState(); renderAll(); });
+}
+function sleepEvents(){ return state.events.filter(e=> e.type==='nap' || e.type==='night'); }
+function todayStr(){ return new Date().toDateString(); }
+function isToday(dateStr){ return new Date(dateStr).toDateString() === todayStr(); }
+function dayStart(d){ const x = new Date(d); x.setHours(0,0,0,0); return x; }
+function shiftDays(d, n){ const x = new Date(d); x.setDate(x.getDate()+n); return x; }
+
+/* sono dentro de um dia do calendário: a noite que cruza a meia-noite é dividida entre os dois dias */
+function sleepMsOnDay(day){
+  const from = dayStart(day), to = shiftDays(from, 1), now = new Date();
+  const active = getActiveTimer();
+  const spans = sleepEvents().filter(e=>e.end).map(e=>[new Date(e.start), new Date(e.end)]);
+  if(active && (active.type==='nap' || active.type==='night')) spans.push([new Date(active.start), now]);
+  return spans.reduce((sum,[a,b])=> sum + Math.max(0, Math.min(b,to) - Math.max(a,from)), 0);
+}
+/* a madrugada pertence à noite que começou na véspera (vira às 12h) */
+function nightKey(iso){ return new Date(new Date(iso).getTime() - 12*3600000).toDateString(); }
+function nightBlocks(){
+  const groups = {};
+  state.events.filter(e=>e.type==='night').forEach(e=>{ const k = nightKey(e.start); (groups[k] = groups[k] || []).push(e); });
+  return groups; // cada grupo já vem em ordem de início
+}
+
+/* current status: are we sleeping right now? (mecanismo antigo, mantido por compatibilidade) */
+function getCurrentSleep(){
+  const sl = sleepEvents();
+  for(let i=sl.length-1;i>=0;i--){ if(!sl[i].end) return sl[i]; }
+  return null;
+}
+/* cronômetro genérico: funciona para qualquer categoria (soneca, mamada, fralda, remédio...) */
+function getActiveTimer(){
+  if(state.activeTimer) return state.activeTimer;
+  const legacy = getCurrentSleep(); // sessão de sono iniciada antes desta atualização
+  if(legacy) return { type: legacy.type, start: legacy.start, _legacyEvent: legacy };
+  return null;
+}
+function getLastFinishedSleep(){
+  const sl = sleepEvents().filter(e=>e.end).sort((a,b)=> new Date(b.end)-new Date(a.end));
+  return sl[0] || null;
+}
+
+function currentWakeWindow(){
+  const base = baseWakeWindow(ageInMonths(state.baby.birth));
+  // parte adaptativa: média dos últimos 5 períodos acordado
+  const finished = sleepEvents().filter(e=>e.end);
+  let gaps = [];
+  for(let i=1;i<finished.length;i++){
+    const prev = finished[i-1], cur = finished[i];
+    if(prev.type==='night' && cur.type==='night' && nightKey(prev.start)===nightKey(cur.start)) continue; // despertar noturno não é janela de vigília
+    const gapMin = (new Date(cur.start) - new Date(prev.end))/60000;
+    if(gapMin>=15 && gapMin<600) gaps.push(gapMin);
+  }
+  gaps = gaps.slice(-5);
+  if(!gaps.length) return base;
+  return Math.round(base*0.5 + (gaps.reduce((a,b)=>a+b,0)/gaps.length)*0.5);
+}
+/* null = sem histórico recente para prever */
+const PREDICTION_MAX_AGE_H = 16;
+function predictNextSleep(){
+  if(!state.baby) return null;
+  const last = getLastFinishedSleep();
+  if(!last) return null;
+  const awakeSince = new Date(last.end), now = new Date();
+  if(now - awakeSince > PREDICTION_MAX_AGE_H*3600000) return null;
+  const ww = currentWakeWindow();
+  const isNight = d=> d.getHours() >= 19 || d.getHours() < 5;
+  const nightWaking = last.type==='night' && isNight(awakeSince) && isNight(now);
+  return { predicted: new Date(awakeSince.getTime() + ww*60000), ww, awakeSince, nightWaking };
+}
+
+/* ---------- View switching ---------- */
+function switchView(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.view===v));
+  window.scrollTo(0,0);
+  if(v==='trends') renderCharts();
+}
+
+/* ---------- Event modal ---------- */
+const EVENT_META = {
+  nap:    { title:'Registrar soneca', icon:'☀️', hasSubtype:false, hasEnd:true },
+  night:  { title:'Registrar sono noturno', icon:'🌙', hasSubtype:false, hasEnd:true },
+  feed:   { title:'Registrar alimentação', icon:'🍼', hasSubtype:true, subtypes:['Peito','Mamadeira','Sólidos'], hasEnd:true },
+  diaper: { title:'Registrar troca de fralda', icon:'🧷', hasSubtype:true, subtypes:['Molhada','Suja','Ambas'], hasEnd:false },
+  pump:   { title:'Registrar extração de leite', icon:'🫙', hasSubtype:false, hasEnd:true },
+  med:    { title:'Registrar remédio', icon:'💊', hasSubtype:false, hasEnd:false },
+  bath:   { title:'Registrar banho', icon:'🛁', hasSubtype:false, hasEnd:false },
+  note:   { title:'Nova nota', icon:'📝', hasSubtype:false, hasEnd:false }
+};
+
+function editEvent(id){
+  const ev = state.events.find(e=>e.id===id);
+  if(ev) openEventModal(ev.type, ev);
+}
+function openEventModal(type, ev){
+  editingSubtype = null;
+  editingId = ev ? ev.id : null;
+  const meta = EVENT_META[type];
+  document.getElementById('event-modal').dataset.type = type;
+  document.getElementById('ev-title').textContent = meta.icon + '  ' + (ev ? 'Editar · ' + TYPE_LABELS[type] : meta.title);
+  document.getElementById('ev-sub').textContent = state.baby ? state.baby.name : '';
+
+  const now = new Date();
+  now.setSeconds(0,0);
+  document.getElementById('ev-start').value = toLocalInput(ev ? new Date(ev.start) : now);
+  document.getElementById('ev-end').value = ev && ev.end ? toLocalInput(new Date(ev.end)) : '';
+  document.getElementById('ev-end-label').textContent = (type==='nap' || type==='night') ? 'Fim (deixe em branco se ainda está dormindo)' : 'Fim (opcional)';
+
+  document.getElementById('ev-field-end').style.display = meta.hasEnd ? 'block' : 'none';
+  document.getElementById('ev-start-label').textContent = meta.hasEnd ? 'Início' : 'Horário';
+
+  const stWrap = document.getElementById('ev-field-subtype');
+  const stGroup = document.getElementById('ev-subtype-group');
+  stGroup.innerHTML = '';
+  if(meta.hasSubtype){
+    stWrap.style.display = 'block';
+    editingSubtype = ev ? ev.subtype : meta.subtypes[0];
+    meta.subtypes.forEach(s=>{
+      const b = document.createElement('button');
+      b.type='button'; b.className='seg-opt'+(s===editingSubtype?' active':''); b.textContent=s;
+      b.onclick=()=>{ stGroup.querySelectorAll('.seg-opt').forEach(x=>x.classList.remove('active')); b.classList.add('active'); editingSubtype=s; };
+      stGroup.appendChild(b);
+    });
+  } else {
+    stWrap.style.display = 'none';
+  }
+  document.getElementById('ev-note').value = ev ? ev.note : '';
+  document.getElementById('event-modal').classList.remove('hidden');
+}
+function closeEventModal(){ document.getElementById('event-modal').classList.add('hidden'); }
+function toLocalInput(d){
+  const pad = n=>String(n).padStart(2,'0');
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+}
+function saveEvent(){
+  const type = document.getElementById('event-modal').dataset.type;
+  const meta = EVENT_META[type];
+  const startVal = document.getElementById('ev-start').value;
+  if(!startVal){ alert('Informe o horário.'); return; }
+  const endVal = meta.hasEnd ? document.getElementById('ev-end').value : '';
+  const start = new Date(startVal), end = endVal ? new Date(endVal) : null, limit = Date.now() + 60000;
+  const isSleep = type==='nap' || type==='night';
+  if(start > limit || (end && end > limit)){ alert('O horário não pode estar no futuro.'); return; }
+  if(end && end <= start){ alert('O fim precisa ser depois do início. Se passou da meia-noite, confira o dia.'); return; }
+  if(end && end - start > 24*3600000){ alert('Esse registro passa de 24 horas. Confira as datas.'); return; }
+  if(isSleep && !end){
+    const active = getActiveTimer();
+    const same = active && active._legacyEvent && active._legacyEvent.id === editingId;
+    if(active && !same){ alert('Já existe um cronômetro em andamento. Pare-o ou informe o horário de fim.'); return; }
+    if(Date.now() - start > 24*3600000){ alert('Esse sono começou há mais de 24 horas. Informe o horário de fim.'); return; }
+  }
+  const note = document.getElementById('ev-note').value.trim();
+  const data = { type, subtype: editingSubtype, start: start.toISOString(), end: end ? end.toISOString() : null, note };
+  const existing = editingId && state.events.find(e=>e.id===editingId);
+  if(existing){ Object.assign(existing, data); sortEvents(); saveState(); }
+  else addEvent(data);
+  closeEventModal();
+  renderAll();
+}
+
+/* home: iniciar/parar o cronômetro da categoria selecionada (qualquer tipo) */
+function toggleTimerFromHome(){
+  const active = getActiveTimer();
+  if(active){
+    if(active._legacyEvent){
+      active._legacyEvent.end = new Date().toISOString();
+    } else {
+      addEvent({ type: active.type, subtype: null, start: active.start, end: new Date().toISOString(), note: '' });
+    }
+    state.activeTimer = null;
+    saveState();
+    renderAll();
+  } else {
+    const t = state.timerCategory || 'nap';
+    state.activeTimer = { type: t, start: new Date().toISOString() };
+    dismissAlarmBanner();
+    saveState();
+    renderAll();
+  }
+}
+
+/* ---------- Rendering ---------- */
+const TYPE_ICONS = { nap:'☀️', night:'🌙', feed:'🍼', diaper:'🧷', pump:'🫙', med:'💊', bath:'🛁', note:'📝' };
+const TYPE_LABELS = { nap:'Soneca', night:'Sono noturno', feed:'Alimentação', diaper:'Fralda', pump:'Extração', med:'Remédio', bath:'Banho', note:'Nota' };
+const TIMER_TYPES = ['nap','night','feed','diaper','pump','med','bath','note'];
+
+function renderTimerCatRow(){
+  const wrap = document.getElementById('timer-cat-row');
+  const active = getActiveTimer();
+  const sel = active ? active.type : (state.timerCategory || 'nap');
+  wrap.innerHTML = TIMER_TYPES.map(t=>`
+    <button class="cat-chip${t===sel?' active':''}" ${active?'disabled':''} onclick="selectTimerCategory('${t}')">
+      <span class="cc-ico">${TYPE_ICONS[t]}</span><span class="cc-label">${TYPE_LABELS[t]}</span>
+    </button>
+  `).join('');
+  requestAnimationFrame(updateTimerCatFade);
+}
+function selectTimerCategory(t){
+  if(getActiveTimer()) return; // não é possível trocar de categoria com o cronômetro rodando
+  state.timerCategory = t;
+  saveState();
+  renderHome();
+}
+function updateTimerCatFade(){
+  const row = document.getElementById('timer-cat-row');
+  const wrap = document.getElementById('timer-cat-row-wrap');
+  if(!row || !wrap) return;
+  const maxScroll = row.scrollWidth - row.clientWidth;
+  wrap.classList.toggle('at-start', row.scrollLeft <= 2);
+  wrap.classList.toggle('at-end', row.scrollLeft >= maxScroll - 2);
+}
+(function initTimerCatScrollHint(){
+  const row = document.getElementById('timer-cat-row');
+  if(!row) return;
+  row.addEventListener('scroll', updateTimerCatFade, { passive:true });
+  window.addEventListener('resize', updateTimerCatFade);
+})();
+
+function fmtTime(iso){ return new Date(iso).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
+function fmtDur(ms){
+  const min = Math.round(ms/60000);
+  if(min < 60) return min+'min';
+  const h = Math.floor(min/60), m = min%60;
+  return h+'h'+(m? ' '+m+'min':'');
+}
+function dayLabel(iso){
+  if(isToday(iso)) return 'Hoje';
+  if(new Date(iso).toDateString() === shiftDays(new Date(),-1).toDateString()) return 'Ontem';
+  return new Date(iso).toLocaleDateString('pt-BR',{weekday:'short', day:'2-digit', month:'2-digit'});
+}
+
+function eventDescription(e){
+  const label = TYPE_LABELS[e.type] + (e.subtype? ' · '+esc(e.subtype) : '');
+  let time = fmtTime(e.start);
+  if(e.end) time += ' – ' + fmtTime(e.end) + '  (' + fmtDur(new Date(e.end)-new Date(e.start)) + ')';
+  else if(e.type==='nap' || e.type==='night') time += ' – em andamento';
+  if(e.note) time += ' · "' + esc(e.note) + '"';
+  return { label, time };
+}
+
+function renderAll(){
+  if(!state.baby) return;
+  document.getElementById('tb-name').textContent = state.baby.icon + ' ' + state.baby.name;
+  document.getElementById('tb-age').textContent = ageLabel(state.baby.birth);
+  document.getElementById('hero-avatar').textContent = state.baby.icon || '🐝';
+  updateAlarmBtn();
+  renderHome();
+  renderTracker();
+  if(document.getElementById('view-trends').classList.contains('active')) renderCharts();
+}
+
+const RING_CIRCUMFERENCE = 540.35;
+function setRing(percent){
+  const ring = document.getElementById('ring-progress');
+  if(!ring) return;
+  const p = Math.max(0, Math.min(1, percent));
+  ring.style.strokeDashoffset = RING_CIRCUMFERENCE * (1 - p);
+}
+
+/* ---------- Previsão de agenda do dia (próximas sonecas + hora de dormir) ---------- */
+function estimateNapDuration(){
+  const naps = state.events.filter(e=>e.type==='nap' && e.end).slice(-6);
+  if(!naps.length) return 45;
+  const durs = naps.map(e=> (new Date(e.end)-new Date(e.start))/60000);
+  return Math.round(durs.reduce((a,b)=>a+b,0)/durs.length);
+}
+function estimateBedtime(){
+  // 1º bloco de cada noite, medido em horas depois do meio-dia (23h30 e 00h30 ficam vizinhos)
+  const offs = Object.values(nightBlocks()).slice(-6)
+    .map(g=>{ const d = new Date(g[0].start); return (d.getHours() + d.getMinutes()/60 + 12) % 24; })
+    .filter(o=> o>=4 && o<=14); // entre 16h e 2h; fora disso é madrugada registrada solta
+  if(!offs.length) return 7.5; // 19h30
+  return offs.reduce((a,b)=>a+b,0)/offs.length;
+}
+function todayWakeTime(){
+  const todays = state.events.filter(e=> e.type==='night' && e.end && isToday(e.end));
+  if(!todays.length) return null;
+  const last = todays.sort((a,b)=> new Date(b.end)-new Date(a.end))[0];
+  return new Date(last.end);
+}
+function predictSchedule(){
+  if(!state.baby) return { windows:[], bedtime:null };
+  const now = new Date(), pred = predictNextSleep(), active = getActiveTimer(), napDur = estimateNapDuration();
+  // antes das 5h ainda vale a noite da véspera
+  const noon = dayStart(now.getHours() < 5 ? shiftDays(now,-1) : now); noon.setHours(12);
+  const bedtime = new Date(noon.getTime() + Math.round(estimateBedtime()*60)*60000);
+  const windows = [], ww = currentWakeWindow();
+  let t = pred && !pred.nightWaking ? pred.predicted : null;
+  if(active && active.type==='nap') t = new Date(Math.max(now, new Date(active.start).getTime() + napDur*60000) + ww*60000);
+  if(active && active.type==='night') t = null;
+  while(t && windows.length < 2 && bedtime - t > 45*60000){ // colado na hora de dormir já não é soneca
+    windows.push({ time:t, type:'nap' });
+    t = new Date(t.getTime() + (napDur + ww)*60000);
+  }
+  return { windows, bedtime };
+}
+function renderRingMarkers(schedule){
+  const wrap = document.getElementById('ring-markers');
+  const items = [...schedule.windows];
+  if(schedule.bedtime) items.push({ time:schedule.bedtime, type:'bed' });
+  if(!items.length){ wrap.innerHTML=''; return; }
+  const angles = [-58,0,58].slice(0, items.length);
+  wrap.innerHTML = items.map((w,i)=>{
+    const rad = angles[i] * Math.PI/180;
+    const r = 96;
+    const x = 105 + r*Math.sin(rad);
+    const y = 105 - r*Math.cos(rad);
+    const icon = w.type==='bed' ? '🌙' : '☀️';
+    return `<div class="ring-marker" style="left:${x}px; top:${y}px;"><span class="rm-ico">${icon}</span><span>${fmtTime(w.time.toISOString())}</span></div>`;
+  }).join('');
+}
+
+/* ---------- Alarme (som + notificação via Service Worker/navegador) ---------- */
+let alarmTimer = null;
+let nativeAlarmKey;
+const ALARM_ID = 1001, ALARM_CHANNEL = 'melina-soneca';
+let swRegistration = null;
+
+function registerServiceWorker(){
+  if(NATIVE || !('serviceWorker' in navigator)) return Promise.resolve(null); // no Android os arquivos já vêm dentro do app
+  return navigator.serviceWorker.register('sw.js')
+    .then(reg=>{ swRegistration = reg; return reg; })
+    .catch(()=> null);
+}
+
+async function toggleAlarm(){
+  if(state.alarmEnabled){
+    state.alarmEnabled = false;
+  } else {
+    if(NATIVE){
+      if(!await prepareNativeAlarm()) return;
+    } else {
+      ensureAudio(); // precisa nascer de um toque para o navegador liberar o som depois
+      let perm = 'Notification' in window ? Notification.permission : 'unsupported';
+      if(perm === 'default') perm = await Notification.requestPermission();
+      if(perm !== 'granted') toast('Sem permissão de notificação: o alarme só toca com o app aberto.');
+    }
+    state.alarmEnabled = true;
+  }
+  saveState();
+  updateAlarmBtn();
+  renderHome();
+}
+async function prepareNativeAlarm(){
+  const LN = Native.LocalNotifications;
+  try{
+    const p = await LN.requestPermissions();
+    if(p.display !== 'granted'){
+      alert('Para o alarme funcionar, permita as notificações do Melina nas configurações do Android.');
+      return false;
+    }
+    await LN.createChannel({ id:ALARM_CHANNEL, name:'Alarme de soneca', description:'Avisa quando chega a hora prevista de dormir', importance:5, visibility:1, vibration:true });
+    if((await LN.checkExactNotificationSetting()).exact_alarm !== 'granted'
+       && confirm('Para tocar no minuto certo, ative "Alarmes e lembretes" para o Melina na próxima tela. Sem isso o aviso pode atrasar.')){
+      await LN.changeExactNotificationSetting();
+    }
+    nativeAlarmKey = undefined;
+    return true;
+  }catch(e){
+    alert('Não foi possível ativar o alarme neste aparelho.');
+    return false;
+  }
+}
+/* No Android quem dispara é o sistema: funciona com o app fechado e a tela apagada. */
+let nativeAlarmQueue = Promise.resolve();
+function syncNativeAlarm(key){
+  if(nativeAlarmKey === key) return;
+  nativeAlarmKey = key;
+  const LN = Native.LocalNotifications;
+  nativeAlarmQueue = nativeAlarmQueue.then(async ()=>{
+    await LN.cancel({ notifications:[{ id:ALARM_ID }] });
+    if(!key) return;
+    const exact = (await LN.checkExactNotificationSetting()).exact_alarm === 'granted';
+    await LN.schedule({ notifications:[{ id:ALARM_ID, title:'🐝 Hora da soneca!', body:alarmBody(), channelId:ALARM_CHANNEL,
+      isExactNotification:exact, schedule:{ at:new Date(key), allowWhileIdle:true } }] });
+  }).catch(()=>{ nativeAlarmKey = undefined; }); // tenta de novo na próxima atualização da tela
+}
+function alarmBody(){ return (state.baby ? state.baby.name : 'Seu bebê') + ' está no horário previsto para dormir.'; }
+function updateAlarmBtn(){
+  const b = document.getElementById('alarm-toggle');
+  if(!b) return;
+  b.textContent = state.alarmEnabled ? '🔔' : '🔕';
+  b.classList.toggle('active', !!state.alarmEnabled);
+}
+const ALARM_GRACE_MS = 10*60000;
+function scheduleAlarm(pred){
+  if(alarmTimer){ clearTimeout(alarmTimer); alarmTimer = null; }
+  if(!state.alarmEnabled || !pred || pred.nightWaking){
+    if(NATIVE) syncNativeAlarm(null);
+    return;
+  }
+  const msUntil = pred.predicted.getTime() - Date.now();
+  const key = pred.predicted.toISOString();
+  if(msUntil <= 0){
+    // só avisa uma vez, e não ao reabrir o app horas depois
+    if(state.lastAlarmKey !== key && -msUntil < ALARM_GRACE_MS) fireAlarm(key);
+    return;
+  }
+  if(NATIVE) syncNativeAlarm(key);
+  // setTimeout longo pode ser atrasado pelo navegador em 2º plano; o setInterval de
+  // 30s no final do arquivo funciona como checagem de reforço para não perder o horário.
+  alarmTimer = setTimeout(()=> fireAlarm(key), msUntil);
+}
+async function fireAlarm(key){
+  if(state.lastAlarmKey === key) return;
+  state.lastAlarmKey = key;
+  saveState();
+  document.getElementById('alarm-banner').classList.remove('hidden');
+  if(NATIVE) return; // som e notificação já vêm do sistema
+  playChime();
+
+  const title = '🐝 Hora da soneca!';
+  const options = { body:alarmBody(), tag:'melina-nap-alarm', icon:'icon-192.png', badge:'icon-192.png', renotify:true, requireInteraction:false };
+
+  try{
+    if(!swRegistration) swRegistration = await registerServiceWorker();
+    if(swRegistration && swRegistration.showNotification){
+      await swRegistration.showNotification(title, options);
+      return;
+    }
+  }catch(e){}
+
+  if('Notification' in window && Notification.permission === 'granted'){
+    try{ new Notification(title, options); }catch(e){}
+  }
+}
+function dismissAlarmBanner(){ document.getElementById('alarm-banner').classList.add('hidden'); }
+function playChime(){
+  try{
+    const ctx = ensureAudio();
+    [880,1108,1318].forEach((f,i)=>{
+      const osc = ctx.createOscillator(); osc.type='sine'; osc.frequency.value=f;
+      const g = ctx.createGain();
+      const t = ctx.currentTime + i*0.18;
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.4,t+0.02); g.gain.exponentialRampToValueAtTime(0.001,t+0.4);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t); osc.stop(t+0.4);
+    });
+  }catch(e){}
+}
+
+function renderHome(){
+  const active = getActiveTimer();
+  const category = active ? active.type : (state.timerCategory || 'nap');
+  const isSleepCat = (category === 'nap' || category === 'night');
+  const pred = predictNextSleep();
+  const stateLabel = document.getElementById('home-state-label');
+  const big = document.getElementById('home-state-big');
+  const sub = document.getElementById('home-state-sub');
+  const num = document.getElementById('home-countdown-num');
+  const unit = document.getElementById('home-countdown-unit');
+  const notif = document.getElementById('home-notif');
+  const miniLabel = document.getElementById('mini-label');
+  const miniFill = document.getElementById('mini-fill');
+  const miniIco = document.getElementById('mini-ico');
+  const miniPlay = document.getElementById('mini-play');
+  const ringBounds = document.getElementById('ring-bounds');
+
+  notif.classList.add('hidden');
+  renderTimerCatRow();
+
+  if(isSleepCat){
+    ringBounds.style.display = 'flex';
+    const schedule = predictSchedule();
+    renderRingMarkers(schedule);
+    document.getElementById('ring-wake-time').textContent = (()=>{ const w = todayWakeTime(); return w ? fmtTime(w.toISOString()) : '—'; })();
+    document.getElementById('ring-bed-time').textContent = schedule.bedtime ? fmtTime(schedule.bedtime.toISOString()) : '—';
+  } else {
+    ringBounds.style.display = 'none';
+    document.getElementById('ring-markers').innerHTML = '';
+  }
+
+  if(active){
+    const elapsedMs = new Date() - new Date(active.start);
+    stateLabel.textContent = TYPE_LABELS[category].toUpperCase() + ' EM ANDAMENTO';
+    big.textContent = TYPE_ICONS[category] + ' ' + TYPE_LABELS[category] + ' desde ' + fmtTime(active.start);
+    sub.textContent = 'Toque em ■ quando terminar.';
+    num.textContent = fmtDur(elapsedMs);
+    unit.textContent = 'tempo decorrido';
+    setRing(1);
+    miniIco.textContent = TYPE_ICONS[category];
+    miniLabel.textContent = TYPE_LABELS[category] + ' há ' + fmtDur(elapsedMs);
+    miniFill.style.width = '100%';
+    miniPlay.textContent = '■';
+    // o alarme de previsão de soneca é pausado só quando o que está rodando é o próprio sono
+    scheduleAlarm(isSleepCat ? null : pred);
+  } else {
+    miniIco.textContent = TYPE_ICONS[category];
+    miniPlay.textContent = '▶';
+
+    if(isSleepCat && pred && pred.nightWaking){
+      const awakeMs = new Date() - pred.awakeSince;
+      stateLabel.textContent = 'DESPERTAR NOTURNO';
+      big.textContent = '🌙 Acordou de noite';
+      num.textContent = fmtDur(awakeMs);
+      unit.textContent = 'acordado(a)';
+      sub.textContent = 'Acordado(a) desde ' + fmtTime(pred.awakeSince.toISOString());
+      miniLabel.textContent = 'Voltou a dormir? Toque para iniciar';
+      miniFill.style.width = '0%';
+      setRing(0);
+      scheduleAlarm(pred);
+    } else if(isSleepCat){
+      stateLabel.textContent = 'STATUS ATUAL';
+      big.textContent = '🐝 Acordado(a)';
+      const awakeSince = pred ? pred.awakeSince : null;
+      sub.textContent = awakeSince ? 'Acordado(a) desde ' + fmtTime(awakeSince.toISOString()) : 'Janela acordado típica para a idade: ' + fmtDur(baseWakeWindow(ageInMonths(state.baby.birth))*60000);
+      if(pred){
+        const diffMin = Math.round((pred.predicted - new Date())/60000);
+        const elapsedMin = pred.ww - diffMin;
+        setRing(elapsedMin / pred.ww);
+        miniFill.style.width = Math.max(0,Math.min(100, (elapsedMin/pred.ww)*100)) + '%';
+        if(diffMin <= 0){
+          num.textContent='Agora'; unit.textContent='janela de sono ideal já começou';
+          miniLabel.textContent = 'Sono previsto para agora';
+        } else {
+          num.textContent = fmtDur(diffMin*60000); unit.textContent = 'até o próximo sono previsto (~'+fmtTime(pred.predicted.toISOString())+')';
+          miniLabel.textContent = 'Próximo sono em '+fmtDur(diffMin*60000)+' · '+fmtTime(pred.predicted.toISOString());
+          if(diffMin <= 30){
+            document.getElementById('home-notif-title').textContent = (state.baby.icon||'🐝') + ' ' + state.baby.name + ' está começando a ficar cansado(a)…';
+            document.getElementById('home-notif-body').textContent = diffMin+' min para o próximo sono! Evite atividades agitadas e fique de olho nos sinais de sono 🧸';
+            notif.classList.remove('hidden');
+          }
+        }
+        scheduleAlarm(pred);
+      } else {
+        num.textContent='--'; unit.textContent='registre um sono para ver a previsão';
+        miniLabel.textContent = 'Toque em ▶ quando o bebê dormir';
+        miniFill.style.width='0%';
+        setRing(0);
+        scheduleAlarm(null);
+      }
+    } else {
+      stateLabel.textContent = 'PRONTO PARA CRONOMETRAR';
+      big.textContent = TYPE_ICONS[category] + ' ' + TYPE_LABELS[category];
+      sub.textContent = 'Toque em ▶ para cronometrar agora.';
+      num.textContent = '--';
+      unit.textContent = 'toque em ▶ para iniciar';
+      miniLabel.textContent = 'Toque para iniciar: ' + TYPE_LABELS[category];
+      miniFill.style.width = '0%';
+      setRing(0);
+      // o alarme de previsão de soneca continua ativo em paralelo, mesmo com outra categoria selecionada
+      scheduleAlarm(pred);
+    }
+  }
+
+  // today's summary
+  const naps = state.events.filter(e=> e.type==='nap' && isToday(e.start)).length
+    + (state.activeTimer && state.activeTimer.type==='nap' && isToday(state.activeTimer.start) ? 1 : 0);
+  document.getElementById('sum-sleep').textContent = fmtDur(sleepMsOnDay(new Date()));
+  document.getElementById('sum-naps').textContent = naps;
+  document.getElementById('sleep-reco').textContent = 'Referência para a idade: ' + recommendedSleepLabel(ageInMonths(state.baby.birth)) + ' de sono em 24h';
+  document.getElementById('sum-feeds').textContent = state.events.filter(e=>e.type==='feed' && e.subtype!=='Sólidos' && isToday(e.start)).length;
+
+  renderStatusGrid();
+
+  // recent list (last 4)
+  const recentWrap = document.getElementById('home-recent');
+  const recent = [...state.events].sort((a,b)=> new Date(b.start)-new Date(a.start)).slice(0,4);
+  if(!recent.length){
+    recentWrap.innerHTML = '<div class="empty-state"><div class="ico">🍯</div><p>Nenhum registro ainda. Toque em um dos ícones acima para começar.</p></div>';
+  } else {
+    recentWrap.innerHTML = recent.map(e=>{
+      const d = eventDescription(e);
+      return `<div class="event-item"><div class="event-ico">${TYPE_ICONS[e.type]}</div><div class="event-info"><b>${d.label}</b><span>${isToday(e.start)?'':dayLabel(e.start)+', '}${d.time}</span></div><button class="event-edit" onclick="editEvent('${e.id}')">Editar</button></div>`;
+    }).join('');
+  }
+}
+
+/* grade "acompanhe tudo" — inspirada no resumo por categoria, com identidade Melina */
+const STATUS_GRID_TYPES = ['nap','night','feed','diaper','pump','med'];
+function timeAgoLabel(type){
+  const active = getActiveTimer();
+  if(active && active.type===type) return 'em andamento';
+  const evs = state.events.filter(e=>e.type===type);
+  if(!evs.length) return 'Sem registro';
+  // em sono, o que interessa é há quanto tempo acabou
+  const last = evs[evs.length-1], ref = new Date((type==='nap'||type==='night') && last.end || last.start);
+  const min = Math.floor((new Date() - ref)/60000);
+  if(min < 1) return 'agora mesmo';
+  if(min < 60) return min+' min atrás';
+  if(min < 1440) return Math.floor(min/60)+'h '+(min%60)+'min atrás';
+  const d = Math.floor(min/1440);
+  return d + (d===1 ? ' dia atrás' : ' dias atrás');
+}
+function renderStatusGrid(){
+  const grid = document.getElementById('home-status-grid');
+  grid.innerHTML = STATUS_GRID_TYPES.map(t=>`
+    <button class="status-card" onclick="openEventModal('${t}')">
+      <span class="ico">${TYPE_ICONS[t]}</span>
+      <b>${TYPE_LABELS[t]}</b>
+      <span class="ago">${timeAgoLabel(t)}</span>
+    </button>
+  `).join('');
+}
+
+const TRACKER_PAGE = 60;
+let trackerLimit = TRACKER_PAGE;
+function showMoreEvents(){ trackerLimit += TRACKER_PAGE; renderTracker(); }
+function renderTracker(){
+  const wrap = document.getElementById('tracker-list');
+  const all = [...state.events].sort((a,b)=> new Date(b.start)-new Date(a.start));
+  if(!all.length){
+    wrap.innerHTML = '<div class="empty-state"><div class="ico">📋</div><p>Nenhum evento registrado ainda.</p></div>';
+    return;
+  }
+  let lastDay = null;
+  wrap.innerHTML = all.slice(0, trackerLimit).map(e=>{
+    const d = eventDescription(e), day = dayLabel(e.start);
+    const head = day!==lastDay ? `<div class="day-head">${day}</div>` : '';
+    lastDay = day;
+    return `${head}<div class="event-item"><div class="event-ico">${TYPE_ICONS[e.type]}</div><div class="event-info"><b>${d.label}</b><span>${d.time}</span></div><button class="event-edit" onclick="editEvent('${e.id}')">Editar</button><button class="event-del" onclick="deleteEvent('${e.id}')">Excluir</button></div>`;
+  }).join('') + (all.length > trackerLimit ? `<button class="link-btn" onclick="showMoreEvents()">Mostrar mais antigos (${all.length - trackerLimit})</button>` : '');
+}
+
+/* ---------- Charts ---------- */
+let chartSleep, chartToday, chartWakings;
+function last7Dates(){
+  const arr = [];
+  for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); arr.push(d); }
+  return arr;
+}
+function renderCharts(){
+  if(typeof Chart === 'undefined') return;
+  const dark = isDark();
+  const gridColor = dark ? 'rgba(255,253,247,0.10)' : '#f0ece0';
+  const tickColor = dark ? 'rgba(255,253,247,0.65)' : '#4a4436';
+  const strokeColor = dark ? '#FFC629' : '#1A1712';
+  const barColor = dark ? '#FFC629' : '#1A1712';
+  const legendColor = dark ? '#FFFDF7' : '#1A1712';
+  const days = last7Dates();
+  const dayLabels = days.map(d=> d.toLocaleDateString('pt-BR',{weekday:'short'}));
+
+  // hours of sleep per day
+  const sleepHours = days.map(d=> +(sleepMsOnDay(d)/3600000).toFixed(1));
+
+  const ctx1 = document.getElementById('chart-sleep');
+  if(chartSleep) chartSleep.destroy();
+  const gradient = ctx1.getContext('2d').createLinearGradient(0,0,0,220);
+  gradient.addColorStop(0, 'rgba(255,198,41,0.55)');
+  gradient.addColorStop(1, 'rgba(255,198,41,0.02)');
+  chartSleep = new Chart(ctx1, {
+    type:'line',
+    data:{ labels:dayLabels, datasets:[{ label:'Horas de sono', data:sleepHours,
+      borderColor:strokeColor, backgroundColor:gradient, fill:true, tension:.4,
+      pointRadius:4, pointBackgroundColor:'#FFC629', pointBorderColor:strokeColor, pointBorderWidth:2, borderWidth:3 }]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ y:{beginAtZero:true, grid:{color:gridColor}, ticks:{color:tickColor}}, x:{grid:{display:false}, ticks:{color:tickColor}} } }
+  });
+  const withData = days.map(sleepMsOnDay).filter(ms=>ms>0); // dia sem registro não puxa a média para baixo
+  const avg = withData.length ? fmtDur(withData.reduce((a,b)=>a+b,0)/withData.length) : '—';
+  document.getElementById('trend-avg-sleep').innerHTML = 'Média dos dias com registro: <b>'+avg+'</b>';
+
+  // today's activity distribution
+  const todays = state.events.filter(e=> isToday(e.start));
+  const counts = {};
+  todays.forEach(e=>{ counts[TYPE_LABELS[e.type]] = (counts[TYPE_LABELS[e.type]]||0)+1; });
+  const ctx2 = document.getElementById('chart-today');
+  if(chartToday) chartToday.destroy();
+  const labels2 = Object.keys(counts);
+  chartToday = new Chart(ctx2, {
+    type:'doughnut',
+    data:{ labels: labels2.length?labels2:['Sem dados'], datasets:[{ data: labels2.length?Object.values(counts):[1],
+      backgroundColor: dark
+        ? ['#FFC629','#E8A400','#FFF4D6','#7a7364','#4a4436','#FFFDF7','#c9c2ad','#b5651d']
+        : ['#1A1712','#FFC629','#E8A400','#7a7364','#c9c2ad','#4a4436','#FFF4D6','#b5651d'],
+      borderColor: dark ? '#242019' : '#FFFDF7', borderWidth:2 }]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:10}, color:legendColor}}} }
+  });
+
+  // despertares = interrupções entre blocos da mesma noite
+  const blocks = nightBlocks();
+  const wakings = days.map(d=> Math.max(0, (blocks[d.toDateString()] || []).length - 1));
+  const ctx3 = document.getElementById('chart-wakings');
+  if(chartWakings) chartWakings.destroy();
+  chartWakings = new Chart(ctx3, {
+    type:'bar',
+    data:{ labels:dayLabels, datasets:[{ label:'Despertares', data:wakings, backgroundColor:barColor, borderRadius:6, maxBarThickness:26 }]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{beginAtZero:true, suggestedMax:3, ticks:{stepSize:1, color:tickColor}, grid:{color:gridColor}}, x:{grid:{display:false}, ticks:{color:tickColor}} } }
+  });
+}
+
+/* ============================================================
+   SONS — gerados via Web Audio API (sem arquivos externos)
+   ============================================================ */
+const SOUNDS = [
+  { id:'white',   name:'Ruído branco',      icon:'📻', desc:'Estático clássico' },
+  { id:'pink',    name:'Ruído rosa',        icon:'🌸', desc:'Grave e envolvente' },
+  { id:'heart',   name:'Batimento cardíaco',icon:'💓', desc:'Ritmo calmo e constante' },
+  { id:'womb',    name:'No útero',          icon:'🫀', desc:'Som abafado e familiar' },
+  { id:'rain',    name:'Chuva no carro',    icon:'🌧️', desc:'Chuva + limpador de para-brisa' },
+  { id:'birds',   name:'Passarinhos',       icon:'🐦', desc:'Cantos suaves' },
+  { id:'lawn',    name:'Cortador de grama', icon:'🌿', desc:'Zumbido constante' },
+  { id:'twinkle', name:'Estrelinha',        icon:'⭐', desc:'Melodia de ninar' },
+];
+
+function renderSounds(){
+  const grid = document.getElementById('sound-grid');
+  grid.innerHTML = SOUNDS.map(s=>`
+    <div class="sound-card" id="sc-card-${s.id}">
+      <span class="blob">${s.icon}</span>
+      <b>${s.name}</b>
+      <span class="desc">${s.desc}</span>
+      <button class="sound-toggle" onclick="toggleSound('${s.id}')">▶ Tocar</button>
+    </div>
+  `).join('');
+}
+
+let audioCtx = null;
+let activeNodes = [];
+let activeSoundId = null;
+let sleepTimerHandle = null;
+
+function ensureAudio(){
+  if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state !== 'running') audioCtx.resume();
+  return audioCtx;
+}
+function stopAllNodes(){
+  activeNodes.forEach(n=>{ try{ n.stop && n.stop(); }catch(e){} try{ n.disconnect && n.disconnect(); }catch(e){} });
+  activeNodes = [];
+  if(sleepTimerHandle){ clearTimeout(sleepTimerHandle); sleepTimerHandle=null; }
+}
+
+/* notas curtas se removem ao terminar; sem isso a lista crescia a noite inteira */
+function trackOneShot(osc, g){
+  const list = activeNodes;
+  list.push(osc, g);
+  osc.onended = ()=>{ osc.disconnect(); g.disconnect(); [osc,g].forEach(n=>{ const i = list.indexOf(n); if(i>=0) list.splice(i,1); }); };
+}
+
+function makeNoiseBuffer(ctx, seconds=2, color='white'){
+  const bufferSize = ctx.sampleRate*seconds;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  if(color==='white'){
+    for(let i=0;i<bufferSize;i++) data[i] = Math.random()*2-1;
+  } else { // pink-ish via simple filtering
+    let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+    for(let i=0;i<bufferSize;i++){
+      const white = Math.random()*2-1;
+      b0 = 0.99886*b0 + white*0.0555179;
+      b1 = 0.99332*b1 + white*0.0750759;
+      b2 = 0.96900*b2 + white*0.1538520;
+      b3 = 0.86650*b3 + white*0.3104856;
+      b4 = 0.55000*b4 + white*0.5329522;
+      b5 = -0.7616*b5 - white*0.0168980;
+      const pink = b0+b1+b2+b3+b4+b5+b6+white*0.5362;
+      b6 = white*0.115926;
+      data[i] = pink*0.11;
+    }
+  }
+  return buffer;
+}
+
+function playNoise(color, lowpass){
+  const ctx = ensureAudio();
+  const buffer = makeNoiseBuffer(ctx, 3, color);
+  const src = ctx.createBufferSource();
+  src.buffer = buffer; src.loop = true;
+  const gain = ctx.createGain(); gain.gain.value = getVolume();
+  let node = src;
+  if(lowpass){
+    const filt = ctx.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=lowpass;
+    src.connect(filt); filt.connect(gain); activeNodes.push(filt);
+  } else { src.connect(gain); }
+  gain.connect(ctx.destination);
+  src.start();
+  activeNodes.push(src, gain);
+  return gain;
+}
+
+/* chuva + limpador de para-brisa (um segundo ruído, que vai e volta) */
+function playRain(){
+  const master = playNoise('white', 1800);
+  const ctx = ensureAudio();
+  const src = ctx.createBufferSource(); src.buffer = makeNoiseBuffer(ctx, 3, 'pink'); src.loop = true;
+  const band = ctx.createBiquadFilter(); band.type='bandpass'; band.frequency.value=700;
+  const swing = ctx.createGain(); swing.gain.value=0.6;
+  const lfo = ctx.createOscillator(); lfo.frequency.value=0.7;
+  const depth = ctx.createGain(); depth.gain.value=0.6;
+  lfo.connect(depth); depth.connect(swing.gain);
+  src.connect(band); band.connect(swing); swing.connect(master);
+  src.start(); lfo.start();
+  activeNodes.push(src,band,swing,lfo,depth);
+  return master;
+}
+
+function playHeartbeat(){
+  const ctx = ensureAudio();
+  const master = ctx.createGain(); master.gain.value = getVolume();
+  master.connect(ctx.destination);
+  activeNodes.push(master);
+  let running = true;
+  function thump(delay, freq, dur){
+    const osc = ctx.createOscillator(); osc.type='sine'; osc.frequency.value=freq;
+    const g = ctx.createGain(); g.gain.value=0;
+    osc.connect(g); g.connect(master);
+    const t = ctx.currentTime+delay;
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(0.9,t+0.04);
+    g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    osc.start(t); osc.stop(t+dur+0.05);
+    trackOneShot(osc,g);
+  }
+  function loop(){
+    if(!running) return;
+    thump(0,55,0.25); thump(0.28,45,0.3);
+    activeNodes._loopTimer = setTimeout(loop, 1000);
+  }
+  loop();
+  activeNodes._stopHeart = ()=>{ running=false; if(activeNodes._loopTimer) clearTimeout(activeNodes._loopTimer); };
+  return master;
+}
+
+function playLawnmower(){
+  const ctx = ensureAudio();
+  const osc = ctx.createOscillator(); osc.type='sawtooth'; osc.frequency.value=90;
+  const lfo = ctx.createOscillator(); lfo.frequency.value=6;
+  const lfoGain = ctx.createGain(); lfoGain.gain.value=8;
+  lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
+  const filt = ctx.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=500;
+  const g = ctx.createGain(); g.gain.value=0.5;
+  const master = ctx.createGain(); master.gain.value=getVolume();
+  osc.connect(filt); filt.connect(g); g.connect(master); master.connect(ctx.destination);
+  osc.start(); lfo.start();
+  activeNodes.push(osc,lfo,lfoGain,filt,g,master);
+  return master;
+}
+
+function playBirds(){
+  const ctx = ensureAudio();
+  const master = ctx.createGain(); master.gain.value = getVolume();
+  master.connect(ctx.destination);
+  activeNodes.push(master);
+  let running = true;
+  function chirp(){
+    if(!running) return;
+    const osc = ctx.createOscillator(); osc.type='sine';
+    const g = ctx.createGain(); g.gain.value=0;
+    osc.connect(g); g.connect(master);
+    const base = 1800+Math.random()*1200;
+    const t = ctx.currentTime;
+    osc.frequency.setValueAtTime(base,t);
+    osc.frequency.exponentialRampToValueAtTime(base*0.6, t+0.12);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.25,t+0.02); g.gain.exponentialRampToValueAtTime(0.001,t+0.15);
+    osc.start(t); osc.stop(t+0.2);
+    trackOneShot(osc,g);
+    activeNodes._loopTimer = setTimeout(chirp, 400+Math.random()*1400);
+  }
+  chirp();
+  activeNodes._stopHeart = ()=>{ running=false; if(activeNodes._loopTimer) clearTimeout(activeNodes._loopTimer); };
+  return master;
+}
+
+/* "Twinkle Twinkle Little Star" — melodia de domínio público, sequenciada como caixinha de música */
+function playTwinkle(){
+  const ctx = ensureAudio();
+  const master = ctx.createGain(); master.gain.value = getVolume();
+  master.connect(ctx.destination);
+  activeNodes.push(master);
+  const notes = [261.6,261.6,392.0,392.0,440.0,440.0,392.0, 349.2,349.2,329.6,329.6,293.7,293.7,261.6];
+  const noteLen = 0.42;
+  let running = true;
+  function playSeq(){
+    if(!running) return;
+    notes.forEach((freq,i)=>{
+      const osc = ctx.createOscillator(); osc.type='triangle'; osc.frequency.value=freq;
+      const g = ctx.createGain();
+      const t = ctx.currentTime + i*noteLen;
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.5,t+0.03); g.gain.exponentialRampToValueAtTime(0.001,t+noteLen*0.95);
+      osc.connect(g); g.connect(master);
+      osc.start(t); osc.stop(t+noteLen);
+      trackOneShot(osc,g);
+    });
+    activeNodes._loopTimer = setTimeout(playSeq, notes.length*noteLen*1000 + 800);
+  }
+  playSeq();
+  activeNodes._stopHeart = ()=>{ running=false; if(activeNodes._loopTimer) clearTimeout(activeNodes._loopTimer); };
+  return master;
+}
+
+function getVolume(){ return document.getElementById('sc-volume').value/100; }
+
+function toggleSound(id){
+  if(activeSoundId === id){ stopSound(); return; }
+  stopSound();
+  activeSoundId = id;
+  let gainNode = null;
+  switch(id){
+    case 'white': gainNode = playNoise('white'); break;
+    case 'pink': gainNode = playNoise('pink'); break;
+    case 'heart': gainNode = playHeartbeat(); break;
+    case 'womb': gainNode = playNoise('pink', 500); break;
+    case 'rain': gainNode = playRain(); break;
+    case 'birds': gainNode = playBirds(); break;
+    case 'lawn': gainNode = playLawnmower(); break;
+    case 'twinkle': gainNode = playTwinkle(); break;
+  }
+  activeNodes._mainGain = gainNode;
+  document.querySelectorAll('.sound-card').forEach(c=>c.classList.remove('playing'));
+  const card = document.getElementById('sc-card-'+id);
+  card.classList.add('playing');
+  card.querySelector('.sound-toggle').textContent = '■ Parar';
+  document.getElementById('sound-controls').classList.remove('hidden');
+  document.getElementById('sc-name').textContent = SOUNDS.find(s=>s.id===id).name;
+
+  armSleepTimer();
+  if(NATIVE) Native.MelinaSound.start({ title: SOUNDS.find(s=>s.id===id).name }).catch(()=>{});
+}
+/* desliga sozinho, baixando o volume nos últimos segundos */
+const FADE_S = 8;
+function armSleepTimer(){
+  if(sleepTimerHandle){ clearTimeout(sleepTimerHandle); sleepTimerHandle = null; }
+  if(!activeSoundId || !activeNodes._mainGain) return;
+  const gain = activeNodes._mainGain.gain;
+  gain.cancelScheduledValues(audioCtx.currentTime);
+  gain.value = getVolume();
+  const min = +document.getElementById('sc-timer').value;
+  if(!min) return;
+  sleepTimerHandle = setTimeout(()=>{
+    gain.setValueAtTime(gain.value, audioCtx.currentTime);
+    gain.linearRampToValueAtTime(0, audioCtx.currentTime + FADE_S);
+    sleepTimerHandle = setTimeout(stopSound, FADE_S*1000);
+  }, min*60000 - FADE_S*1000);
+}
+function stopSound(){
+  if(activeNodes._stopHeart) activeNodes._stopHeart();
+  stopAllNodes();
+  document.querySelectorAll('.sound-card').forEach(c=>{ c.classList.remove('playing'); const b=c.querySelector('.sound-toggle'); if(b) b.textContent='▶ Tocar'; });
+  document.getElementById('sound-controls').classList.add('hidden');
+  if(NATIVE && activeSoundId) Native.MelinaSound.stop().catch(()=>{});
+  activeSoundId = null;
+}
+document.getElementById('sc-volume').value = state.sound.volume;
+document.getElementById('sc-timer').value = state.sound.timer;
+document.getElementById('sc-volume').addEventListener('input', ()=>{
+  if(activeNodes._mainGain) activeNodes._mainGain.gain.value = getVolume();
+});
+document.getElementById('sc-volume').addEventListener('change', e=>{ state.sound.volume = +e.target.value; saveState(); });
+document.getElementById('sc-timer').addEventListener('change', e=>{ state.sound.timer = +e.target.value; saveState(); armSleepTimer(); });
+
+/* ============================================================
+   CURSO — conteúdo educativo (texto original)
+   ============================================================ */
+const CHAPTERS = [
+  { title:'O que são os despertares noturnos?',
+    body:`Despertar entre um ciclo de sono e outro é normal para bebês de qualquer idade — inclusive adultos fazem isso várias vezes por noite sem perceber. A diferença é que o bebê ainda está aprendendo a "religar" sozinho depois desses microdespertares. Entender isso ajuda a encarar as noites com menos ansiedade: o objetivo não é eliminar os despertares, e sim ajudar seu bebê a voltar a dormir com cada vez mais autonomia.` },
+  { title:'Por que meu bebê acorda tanto à noite?',
+    body:`Fome, desconforto (fralda, temperatura), marcos de desenvolvimento (virar, engatinhar, sentar), dentição e mudanças na rotina diurna são as causas mais comuns. Também vale observar a "janela de sono": um bebê que vai para o berço cansado demais ou de menos tende a ter noites mais agitadas. Registrar os horários no Melina ajuda a identificar padrões ao longo dos dias.` },
+  { title:'Quando ele vai dormir a noite toda?',
+    body:`Não existe uma idade mágica — cada bebê tem seu próprio ritmo de maturação do sono. Em geral, entre 4 e 6 meses muitos bebês já conseguem períodos mais longos sem mamar à noite, mas isso varia bastante conforme peso, saúde e temperamento. Em vez de comparar com outros bebês, use as próprias tendências do Melina para acompanhar a evolução do seu filho ao longo das semanas.` },
+  { title:'Como reduzir os despertares noturnos',
+    body:`Algumas estratégias suaves: manter uma rotina de sono consistente, garantir que o ambiente esteja escuro e com temperatura agradável, evitar janelas de sono muito longas durante o dia, e dar ao bebê alguns instantes antes de intervir em cada despertar (ele pode voltar a dormir sozinho). Pequenos ajustes graduais tendem a funcionar melhor do que mudanças bruscas — e o mais importante é o que funciona para a sua família.` }
+];
+function renderChapters(){
+  const wrap = document.getElementById('chapters');
+  wrap.innerHTML = CHAPTERS.map((c,i)=>`
+    <div class="chapter${state.courseRead[i]?' read':''}" id="chap-${i}">
+      <div class="chapter-num">${i+1}</div>
+      <div class="chapter-card">
+        <button class="chapter-head" onclick="toggleChapter(${i})">
+          <b>${c.title}</b>
+          <span class="chev">▾</span>
+        </button>
+        <div class="chapter-body"><p>${c.body}</p></div>
+      </div>
+    </div>
+  `).join('');
+  updateCourseProgress();
+}
+function toggleChapter(i){
+  document.getElementById('chap-'+i).classList.toggle('open');
+  if(!state.courseRead[i]){
+    state.courseRead[i] = true;
+    saveState();
+    document.getElementById('chap-'+i).classList.add('read');
+    updateCourseProgress();
+  }
+}
+function updateCourseProgress(){
+  const total = CHAPTERS.length;
+  const done = CHAPTERS.filter((c,i)=>state.courseRead[i]).length;
+  const pct = total ? Math.round((done/total)*100) : 0;
+  document.getElementById('course-progress-bar').style.width = pct+'%';
+  document.getElementById('course-progress-label').textContent = pct+'%';
+}
+
+/* ============================================================
+   PERFIL E BACKUP
+   ============================================================ */
+function openSettings(){
+  if(!state.baby) return;
+  document.getElementById('st-name').value = state.baby.name;
+  document.getElementById('st-birth').value = state.baby.birth;
+  const group = document.getElementById('st-icon-group');
+  group.innerHTML = BABY_ICONS.map(i=>`<button type="button" class="seg-opt${i===state.baby.icon?' active':''}" data-icon="${i}">${i}</button>`).join('');
+  group.querySelectorAll('.seg-opt').forEach(b=> b.onclick = ()=>{ group.querySelectorAll('.seg-opt').forEach(x=>x.classList.toggle('active', x===b)); });
+  document.getElementById('settings-modal').classList.remove('hidden');
+}
+function closeSettings(){ document.getElementById('settings-modal').classList.add('hidden'); }
+function saveSettings(){
+  const birth = document.getElementById('st-birth').value;
+  const problem = birthProblem(birth);
+  if(problem){ alert(problem); return; }
+  state.baby = { name: document.getElementById('st-name').value.trim() || 'Bebê', birth,
+                 icon: document.querySelector('#st-icon-group .seg-opt.active').dataset.icon };
+  nativeAlarmKey = undefined; // o nome aparece na notificação já agendada
+  if(saveState()) toast('Perfil salvo.');
+  closeSettings();
+  renderAll();
+}
+async function exportBackup(){
+  const json = JSON.stringify({ app:'melina', version:1, exportedAt:new Date().toISOString(), state }, null, 2);
+  const name = 'melina-backup-' + toLocalInput(new Date()).slice(0,10) + '.json';
+  if(NATIVE){
+    try{
+      const f = await Native.Filesystem.writeFile({ path:name, data:json, directory:'CACHE', encoding:'utf8' });
+      await Native.Share.share({ title:'Backup do Melina', files:[f.uri] });
+    }catch(e){ if(!/cancel/i.test(e && e.message || '')) toast('Não foi possível gerar o backup.'); }
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([json], { type:'application/json' }));
+  a.download = name;
+  a.click();
+  setTimeout(()=> URL.revokeObjectURL(a.href), 10000);
+}
+function chooseBackup(){ document.getElementById('backup-file').click(); }
+document.getElementById('backup-file').addEventListener('change', async e=>{
+  const file = e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+  let next = null;
+  try{
+    const data = JSON.parse(await file.text());
+    if(data.app === 'melina') next = normalizeState(data.state);
+  }catch(err){}
+  if(!next || !next.baby){ alert('Esse arquivo não é um backup válido do Melina.'); return; }
+  if(state.baby && !confirm('Restaurar substitui os dados atuais (' + state.events.length + ' registros) pelo backup de ' + next.baby.name + ' (' + next.events.length + ' registros). Continuar?')) return;
+  next.alarmEnabled = false; // a permissão pertence a cada aparelho: reative no sino
+  stopSound();
+  state = next;
+  if(!saveState()) return;
+  document.getElementById('onboarding').classList.add('hidden');
+  closeSettings();
+  applyTheme();
+  renderChapters();
+  renderAll();
+  toast('Backup restaurado: ' + state.events.length + ' registros.');
+});
+function eraseAll(){
+  if(!confirm('Apagar o perfil e todos os ' + state.events.length + ' registros? Isso não pode ser desfeito.')) return;
+  stopSound();
+  if(NATIVE) syncNativeAlarm(null);
+  if(alarmTimer) clearTimeout(alarmTimer);
+  state = normalizeState(null);
+  saveState();
+  nativeAlarmQueue.then(()=> location.reload());
+}
+
+/* tocar fora da folha fecha (menos no cadastro inicial) */
+document.getElementById('event-modal').addEventListener('click', e=>{ if(e.target.id==='event-modal') closeEventModal(); });
+document.getElementById('settings-modal').addEventListener('click', e=>{ if(e.target.id==='settings-modal') closeSettings(); });
+
+/* fecha o que estiver aberto; devolve false se já estava na tela inicial */
+function goBack(){
+  const isOpen = id=> !document.getElementById(id).classList.contains('hidden');
+  if(isOpen('event-modal')){ closeEventModal(); return true; }
+  if(isOpen('settings-modal')){ closeSettings(); return true; }
+  if(!document.getElementById('view-home').classList.contains('active')){ switchView('home'); return true; }
+  return false;
+}
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') goBack(); });
+if(NATIVE){
+  Native.App.addListener('backButton', ()=>{ if(!goBack()) Native.App.minimizeApp(); });
+  Native.MelinaSound.addListener('stopRequested', ()=> stopSound()); // botão "Parar" da notificação
+}
+
+/* ---------- init ---------- */
+renderSounds();
+renderChapters();
+if(state.baby) renderAll();
+setInterval(()=>{ if(state.baby) renderHome(); }, 30000);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && state.baby){ nativeAlarmKey = undefined; renderAll(); } });
+</script>
+</body>
+</html>

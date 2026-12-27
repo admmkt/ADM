@@ -1,0 +1,37 @@
+name: Melina APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ['melina/**', '.github/workflows/melina-apk.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: melina
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: melina/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npx cap sync android
+      - run: ./gradlew assembleDebug --no-daemon
+        working-directory: melina/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: melina-apk
+          path: melina/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

@@ -1,0 +1,16 @@
+{
+  "appId": "app.melina.sonodobebe",
+  "appName": "Melina",
+  "webDir": "www",
+  "backgroundColor": "#1A1712",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_melina",
+      "iconColor": "#FFC629"
+    },
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}
