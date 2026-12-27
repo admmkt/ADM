@@ -1,0 +1,135 @@
+<!doctype html><meta charset="utf-8"><title>Reel 05 · Efeito Kuleshov</title>
+<style>
+@font-face{font-family:Chakra;font-weight:700;src:url(fonts/chakra-petch-latin-700-normal.woff2)}
+@font-face{font-family:Plex;font-weight:500;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2)}
+@font-face{font-family:Plex;font-weight:700;src:url(fonts/ibm-plex-mono-latin-700-normal.woff2)}
+body{margin:0;background:#0b0906}svg{display:block}
+.h{font-family:Chakra;font-weight:700}.m{font-family:Plex;font-weight:500}.mb{font-family:Plex;font-weight:700}
+</style>
+<svg id="s" width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+// Identidade: Pires Softwares, "Circuito Âmbar". Para testar vermelho: C='#ff3b30', DEEP='#7a1410'
+const C='#ffb000',DEEP='#7a4b00',INK='#0b0906',PAPER='#efe6d2',MUTED='#9c8f78',LINE='#3a2e1c',CARD='#14100a',SHADE='#cdb98d',STAGE='#35240a';
+const DUR=30.5;
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),p=(t,a,d)=>cl((t-a)/d);
+const out=x=>1-Math.pow(1-x,3),io=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,back=x=>1+2.2*Math.pow(x-1,3)+1.2*Math.pow(x-1,2);
+const rnd=n=>{const x=Math.sin(n*127.1+11.7)*43758.5453;return x-Math.floor(x)};
+const mctx=document.createElement('canvas').getContext('2d');
+const width=(s,z)=>{mctx.font=`700 ${z}px Chakra`;return mctx.measureText(s).width};
+const pop=(t,a,cx,cy,inner,from=.82)=>{const k=p(t,a,.22);return k<=0?'':`<g transform="translate(${cx} ${cy}) scale(${from+(1-from)*back(k)}) translate(${-cx} ${-cy})" opacity="${cl(k*4)}">${inner}</g>`};
+
+// ---------- ROSTO: um único desenho, usado em TODAS as cenas ----------
+function face(tl){
+  const b=p(tl,1.05,.07)-p(tl,1.17,.09), br=Math.sin(tl*2.2)*3;           // piscada e respiração sempre iguais
+  const eye=x=>`<g transform="translate(${x} 412)"><path d="M-40 4 L-22 -16 H20 L40 2 L22 17 H-20 Z" fill="#fffaf0"/>
+    <circle cx="0" cy="0" r="17" fill="${INK}"/><circle cx="6" cy="-6" r="4.5" fill="#fffaf0"/>
+    <path d="M-44 -22 H44 V${-9+b*28} H-44 Z" fill="${x>480?SHADE:PAPER}"/><path d="M-42 ${-8+b*24} H42" stroke="${INK}" stroke-width="9" stroke-linecap="round"/></g>`;
+  return `<g transform="translate(0 ${br*.6})"><path d="M150 830 L190 716 L390 640 H570 L770 716 L810 830 Z" fill="${C}"/>
+    <path d="M480 640 H570 L770 716 L810 830 H480 Z" fill="${INK}" opacity=".18"/>
+    <path d="M400 560 H560 V655 L480 722 L400 655 Z" fill="${SHADE}"/><path d="M400 610 L480 652 L560 610 V560 H400 Z" fill="${INK}" opacity=".25"/>
+    <path d="M386 648 L480 724 L574 648 L596 676 L480 780 L364 676 Z" fill="${INK}"/></g>
+  <g transform="translate(0 ${br})">
+    <path d="M330 380 L296 372 L288 440 L312 484 H336 Z" fill="${PAPER}"/><path d="M630 380 L664 372 L672 440 L648 484 H624 Z" fill="${SHADE}"/>
+    <path d="M328 240 H632 V500 L600 580 L528 632 H432 L360 580 L328 500 Z" fill="${PAPER}"/>
+    <path d="M540 240 H632 V500 L600 580 L528 632 H488 L560 560 L580 470 L560 400 Z" fill="${SHADE}"/>
+    <path d="M312 390 L304 250 L340 172 L420 134 H560 L632 176 L660 252 L648 390 H630 L618 306 L560 268 L440 286 L372 264 L344 312 L330 390 Z" fill="${INK}"/>
+    <path d="M430 160 H548 L596 186" fill="none" stroke="${DEEP}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    ${eye(406)}${eye(554)}
+    <path d="M362 360 H446 M514 360 H598" stroke="${INK}" stroke-width="15" stroke-linecap="square"/>
+    <path d="M486 412 L470 494 L484 508 H506" fill="none" stroke="${INK}" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M434 556 H526" stroke="${INK}" stroke-width="10" stroke-linecap="round"/><path d="M462 580 H500" stroke="${SHADE}" stroke-width="8" stroke-linecap="round"/>
+  </g>`;
+}
+const stage=`<rect width="960" height="820" fill="${STAGE}"/><path d="M0 0 H960 V820 H700 L260 0 Z" fill="${INK}" opacity=".22"/>`;
+const faceShot=tl=>stage+face(tl);
+
+// ---------- OBJETOS ----------
+function soup(tl){let st='';for(let i=0;i<3;i++){const x=370+i*110,o=(tl*.5+i*.33)%1;let d='';for(let k=0;k<=10;k++){const y=330-k*17;d+=(k?'L':'M')+(x+Math.sin(k*.75+tl*4+i)*15)+' '+y}
+  st+=`<path d="${d}" fill="none" stroke="${PAPER}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="${.35+.45*Math.sin(o*Math.PI)}"/>`}
+  return `<rect width="960" height="820" fill="${STAGE}"/><rect y="560" width="960" height="260" fill="${DEEP}"/><path d="M0 560 H960" stroke="${INK}" stroke-width="8"/>${st}
+  <ellipse cx="480" cy="672" rx="330" ry="46" fill="${INK}" opacity=".35"/>
+  <path d="M190 420 H770 L720 570 L620 660 H340 L240 570 Z" fill="${PAPER}"/><path d="M560 420 H770 L720 570 L620 660 H500 L570 570 Z" fill="${SHADE}"/>
+  <ellipse cx="480" cy="420" rx="290" ry="66" fill="${PAPER}"/><ellipse cx="480" cy="424" rx="252" ry="50" fill="${C}"/>
+  ${[[380,420],[450,442],[540,412],[600,434],[480,404]].map(([x,y],i)=>`<rect x="${x-15}" y="${y-9+Math.sin(tl*3+i)*2}" width="30" height="18" rx="5" fill="${i%2?PAPER:DEEP}"/>`).join('')}
+  <path d="M640 424 L826 250" stroke="${INK}" stroke-width="30" stroke-linecap="round"/><path d="M640 424 L826 250" stroke="${MUTED}" stroke-width="18" stroke-linecap="round"/>`}
+function photo(tl){return `<rect width="960" height="820" fill="${STAGE}"/><path d="M0 0 H960 V820 H700 L260 0 Z" fill="${INK}" opacity=".22"/>
+  <g transform="rotate(${-5+tl*1.4} 480 410)"><rect x="236" y="86" width="520" height="664" fill="${INK}" opacity=".45"/><rect x="216" y="66" width="520" height="664" fill="${PAPER}"/>
+  <rect x="258" y="108" width="436" height="500" fill="${MUTED}"/><path d="M258 500 L380 420 L500 480 L694 380 V608 H258 Z" fill="#7d705b"/>
+  <circle cx="476" cy="214" r="52" fill="#d9cfba"/><path d="M386 330 L396 258 L440 222 H512 L556 258 L566 330 L548 384 H404 Z" fill="#d9cfba"/>
+  <path d="M414 300 L440 268 H512 L538 300 V372 L506 414 H446 L414 372 Z" fill="${PAPER}"/>
+  <path d="M310 608 L336 484 L434 436 H518 L616 484 L642 608 Z" fill="${INK}"/><path d="M434 436 L476 486 L518 436 Z" fill="${PAPER}"/>
+  <g fill="none" stroke="${INK}" stroke-width="6"><rect x="426" y="314" width="42" height="32" rx="8"/><rect x="484" y="314" width="42" height="32" rx="8"/><path d="M468 326 H484"/></g>
+  <path d="M452 378 L464 388 H488 L500 378" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="476" y="686" text-anchor="middle" class="mb" font-size="42" fill="${DEEP}">vó, 1987</text><path d="M216 66 h64 l-64 64 z" fill="${SHADE}"/></g>`}
+function phone(tl){const sh=(tl*2.2%1<.6)?Math.sin(tl*95)*7:0,n=Math.min(12,9+Math.floor(tl*2.6));
+  return `<rect width="960" height="820" fill="${STAGE}"/><rect y="640" width="960" height="180" fill="${DEEP}"/><path d="M0 640 H960" stroke="${INK}" stroke-width="8"/>
+  <g transform="translate(${sh} 0)"><rect x="270" y="46" width="420" height="728" rx="46" fill="${INK}"/><rect x="292" y="68" width="376" height="684" rx="28" fill="${CARD}" stroke="${LINE}" stroke-width="3"/>
+  <text x="480" y="216" text-anchor="middle" class="h" font-size="112" fill="${PAPER}">23:47</text>
+  <rect x="314" y="270" width="332" height="286" rx="22" fill="${PAPER}"/><text x="480" y="394" text-anchor="middle" class="h" font-size="128" fill="${INK}">${n}</text>
+  <text x="480" y="446" text-anchor="middle" class="mb" font-size="30" fill="${INK}">chamadas perdidas</text><text x="480" y="520" text-anchor="middle" class="h" font-size="58" fill="${DEEP}">MÃE</text>
+  <rect x="314" y="580" width="332" height="92" rx="18" fill="${LINE}"/><text x="480" y="638" text-anchor="middle" class="mb" font-size="34" fill="${PAPER}">“me liga.”</text></g>`}
+const OBJ=[soup,photo,phone],EMO=['Fome','Saudade','Medo'];
+
+// ---------- MARCA ----------
+function chip(x,y,z,t){let q='';for(const k of[30,50,70])q+=`<path d="M${k} 4V12M${k} 88V96M4 ${k}H12M88 ${k}H96" stroke="${DEEP}" stroke-width="4" stroke-linecap="round"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${z/100})">${q}<rect x="12" y="12" width="76" height="76" rx="8" fill="none" stroke="${DEEP}" stroke-width="4"/>
+  <g transform="translate(13 12) scale(.72)"><path d="M34 86V18H60L72 30V42L60 54H34" fill="none" stroke="${C}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${1-io(p(t,27.1,.8))}"/><circle cx="34" cy="86" r="8" fill="${C}"/></g>
+  ${t%1<.55?`<rect x="62" y="64" width="8" height="10" fill="${C}"/>`:''}</g>`}
+function rain(t){const ch='01ABCDEF#$PIRESFILM<>/{}';let s='';const st=Math.floor(t*12);
+  for(let i=0;i<27;i++){const sp=.35+rnd(i)*.5,h=Math.floor(st*sp+rnd(i+50)*70)%70;for(let k=0;k<13;k++){const r=h-k;if(r<0||r>49)continue;
+    s+=`<text x="${i*40+10}" y="${r*40}" opacity="${(1-k/13)*.17}">${ch[Math.floor(rnd(i*31+r*7+Math.floor(st/5))*ch.length)].replace('<','&lt;')}</text>`}}
+  return `<g class="m" font-size="28" fill="${C}">${s}</g>`}
+
+// ---------- ROTEIRO ----------
+// [início, fim, tipo, índice]
+const S=[[0,2.8,'face'],[2.8,4.4,'obj',0],[4.4,6.4,'face',0],[6.4,8,'obj',1],[8,10,'face',1],[10,11.7,'obj',2],[11.7,13.7,'face',2],[13.7,16.7,'split'],[16.7,20,'merge'],[20,23,'face'],[23,27,'eq'],[27,DUR+1,'end']];
+// título: linhas [texto, cor]; tamanho automático até caber em 960
+function title(t,a,lines,max=124,y0=430){const z=Math.min(max,...lines.map(l=>max*940/width(l[0],max))),lh=z*1.02;
+  return lines.map((l,i)=>pop(t,a+i*.12,60,y0-(lines.length-1-i)*lh,`<text x="60" y="${y0-(lines.length-1-i)*lh}" class="h" font-size="${z}" fill="${l[1]||PAPER}">${l[0]}</text>`,.9)).join('')}
+const mono=(t,a,s,y=476)=>{const n=Math.floor((t-a)*34);return n<=0?'':`<text x="62" y="${y}" class="m" font-size="36" fill="${MUTED}">${[...s].slice(0,n).join('').replace('>','&gt;')}</text>`};
+const VX=60,VY=510,VW=960,VH=820;
+const view=(inner,x=0,w=VW)=>`<svg x="${VX}" y="${VY}" width="${VW}" height="${VH}" viewBox="0 0 960 820">${inner}</svg>`;
+
+function timeline(t){ // 7 clipes; os três do rosto só revelam o nome na virada
+  const y=1392,h=84,x0=60,W=880,T=13.7;let s=`<rect x="${x0}" y="${y}" width="${W}" height="${h}" fill="${CARD}" stroke="${LINE}" stroke-width="2"/>`;
+  S.slice(0,7).forEach(([a,b,k,i],n)=>{if(n===0||t<a)return;const x=x0+(a-2.8)/(T-2.8)*W,w=(Math.min(b,Math.max(t,a+.01))-a)/(T-2.8)*W-6,f=k==='face';
+    const rev=f&&t>17.35;s+=`<rect x="${x+3}" y="${y+6}" width="${Math.max(0,w)}" height="${h-12}" rx="6" fill="${f?C:DEEP}"/>`;
+    if(t>a+1.35||t>T)s+=`<text x="${x+w/2+3}" y="${y+52}" text-anchor="middle" class="mb" font-size="${rev?30:28}" fill="${f?INK:PAPER}">${f?(rev?'ROSTO':'???'):['SOPA','FOTO','CEL'][i]}</text>`});
+  if(t<T){const x=x0+cl((t-2.8)/(T-2.8))*W;s+=`<path d="M${x} ${y-18}V${y+h+12}" stroke="${PAPER}" stroke-width="5"/><path d="M${x-14} ${y-30}h28v14l-14 14l-14-14z" fill="${PAPER}"/>`}
+  return s}
+
+function draw(t){
+  const [a,b,k,i]=S.find(s=>t<s[1]),tl=t-a;let v='',h='',o='';
+  if(k==='face'){v=view(faceShot(tl));
+    if(a===0)h=title(t,-1,[['O que ele'],['está sentindo?',C]]);
+    else if(a===20)h=title(t,a+.05,[['Quem colocou'],['a emoção foi você.',C]]);
+    else h=title(t,a+.25,[[EMO[i]+'?',C]],200,450)}
+  if(k==='obj'){v=view(OBJ[i](tl));h=title(t,a+.05,[[['Um prato de sopa.','A foto da avó.','12 ligações da mãe.'][i]]],124,440)}
+  if(k==='split'||k==='merge'){
+    const m=k==='merge'?io(p(tl,.12,.55)):0,ft=k==='split'?tl:tl+3;let g=`<rect width="960" height="820" fill="${INK}"/>`;
+    const order=[0,2,1];
+    order.forEach(n=>{const en=k==='merge'?1:out(p(tl,n*.22,.25));if(en<=0)return;const x=n*324+(324-n*324)*m;
+      g+=`<svg x="${x}" y="${(1-en)*820}" width="312" height="820" viewBox="324 0 312 820">${faceShot(ft)}</svg>`;
+      if(m<1)g+=`<g opacity="${1-p(m,0,.3)}" transform="translate(${x} ${(1-en)*820})"><rect y="724" width="312" height="96" fill="${INK}"/><text x="156" y="790" text-anchor="middle" class="h" font-size="58" fill="${C}">${EMO[n]}</text></g>`});
+    if(k==='merge'){const w=io(p(tl,1.1,.45));if(w>0){const W=312+(960-312)*w;g+=`<svg x="${480-W/2}" y="0" width="${W}" height="820" viewBox="${480-W/2} 0 ${W} 820">${faceShot(ft)}</svg>`}}
+    v=view(g);
+    h=k==='split'?title(t,a+.1,[['Três emoções'],['diferentes, né?']]):title(t,a+.6,[['É o mesmo'],['desenho.',C]],144,408)+mono(t,a+1.2,'> nenhum traço mudou')}
+  if(k==='eq'){let g=`<rect width="960" height="820" fill="${CARD}"/>`;
+    [0,1,2].forEach(n=>{const y=24+n*262,q=tl-.55-n*.5;if(q<0)return;const e=out(cl(q/.2));
+      g+=`<g opacity="${e}" transform="translate(${(1-e)*-60} 0)"><svg x="24" y="${y}" width="250" height="246" viewBox="${n?'170 0 620 820':'70 60 820 740'}" preserveAspectRatio="xMidYMid slice">${OBJ[n](1.4)}</svg>
+      <text x="306" y="${y+146}" text-anchor="middle" class="h" font-size="72" fill="${MUTED}">+</text>
+      <svg x="338" y="${y}" width="210" height="246" viewBox="260 120 440 515" preserveAspectRatio="xMidYMid slice">${faceShot(tl)}</svg></g>`;
+      g+=pop(q,.22,760,y+140,`<text x="586" y="${y+146}" text-anchor="middle" class="h" font-size="72" fill="${MUTED}">=</text><text x="622" y="${y+144}" class="h" font-size="${n===1?76:92}" fill="${C}">${EMO[n]}</text>`)});
+    v=view(g);h=title(t,a+.05,[['Efeito Kuleshov',C]],140,404)+mono(t,a+.4,'> o sentido nasce do corte')}
+  if(k==='end'){
+    o=title(t,a+.05,[['Agora você vai'],['ver isso em'],['todo filme.',C]],132,640)+
+      `<g opacity="${cl(p(t,27.1,.15))}">${chip(60,790,250,t)}</g>`+pop(t,27.5,350,930,`<text x="352" y="916" class="h" font-size="132" letter-spacing="8" fill="${PAPER}">PIRES</text><text x="358" y="992" class="mb" font-size="54" letter-spacing="19" fill="${C}">film${t%1<.55?'_':''}</text>`)+
+      mono(t,28.2,'> manda pra quem ama cinema',1160).replace('font-size="36"','font-size="44"').replace(MUTED,PAPER)}
+  const thump=[4.65,8.25,11.95,17.3].reduce((q,x)=>{const d=t-x;return d>=0&&d<.2?q+Math.sin(d*75)*9*(1-d/.2):q},0);
+  document.getElementById('s').innerHTML=`<rect width="1080" height="1920" fill="${INK}"/>${rain(t)}<g transform="translate(0 ${thump})">${h}${v}
+    ${k==='end'?o:`<path d="M60 556V510H106M974 510H1020V556M1020 1284V1330H974M106 1330H60V1284" fill="none" stroke="${C}" stroke-width="7"/>${timeline(t)}`}</g>`;
+}
+window.draw=draw;window.DUR=DUR;
+window.ready=Promise.all(['700 20px Chakra','500 20px Plex','700 20px Plex'].map(f=>document.fonts.load(f,'Aãç'))).then(()=>{
+  if(!new URLSearchParams(location.search).has('render')){const s=performance.now();(function f(){draw(((performance.now()-s)/1000)%DUR);requestAnimationFrame(f)})()}});
+</script>
