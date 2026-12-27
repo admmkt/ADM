@@ -1,0 +1,64 @@
+# Trilha e efeitos sintetizados (sem direitos de terceiros) + narração. Uso: python3 som.py <reel> <saida.wav>
+import numpy as np,sys,json,wave
+reel,out=sys.argv[1:3]; SR=48000; T0=json.load(open(f'voz/{reel}.json')); D=T0[-1][0]+T0[-1][1]; N=round(SR*D)
+M=np.zeros((N+SR*5,2)); X=M.copy(); rng=np.random.default_rng(7)      # M: música · X: efeitos
+def add(b,t,x,g=1,pan=0):
+    i=int(t*SR); x=x[:max(0,len(b)-i)]; b[i:i+len(x),0]+=x*g*(1-max(0,pan)); b[i:i+len(x),1]+=x*g*(1+min(0,pan))
+T=lambda d:np.arange(int(d*SR))/SR
+lp=lambda x,k:np.convolve(x,np.ones(k)/k,'same')
+n=lambda m:440*2**((m-69)/12)
+def click(): t=T(.09); return lp(rng.normal(size=len(t)),5)*np.exp(-t*85)+.5*np.sin(2*np.pi*190*t)*np.exp(-t*60)
+def thump(): t=T(.55); return np.sin(2*np.pi*(48*t+5.5*(1-np.exp(-t*22))))*np.exp(-t*8)+.25*lp(rng.normal(size=len(t)),9)*np.exp(-t*60)
+def bell(f,d=1.8,k=2.6): t=T(d); return sum(a*np.sin(2*np.pi*f*m*t)*np.exp(-t*k*m**.7) for m,a in((1,1),(2,.35),(3.01,.16)))*np.minimum(1,t*300)
+def pad(ms,d): t=T(d); e=np.minimum(1,t/.4)*np.clip((d-t)/.5,0,1); return sum(np.sin(2*np.pi*n(m)*t)+.4*np.sin(2*np.pi*n(m)*1.004*t)+.2*np.sin(4*np.pi*n(m)*t) for m in ms)*e/len(ms)
+def swoosh(d=.5): t=T(d); return lp(rng.normal(size=len(t)),14)*np.sin(np.pi*t/d)**2
+def glide(a,b,d): # tensão que sobe ou desce junto com o movimento de câmera
+    t=T(d); k=t/d; k=k*k*(3-2*k); f=n(a)*2**((b-a)/12*k); ph=2*np.pi*np.cumsum(f)/SR; return (np.sin(ph)+.5*np.sin(1.5*ph)+.3*np.sin(2.01*ph))*np.sin(np.pi*np.minimum(1,t/d))**.5
+def step(): t=T(.12); return lp(rng.normal(size=len(t)),40)*np.exp(-t*45)*3+.4*np.sin(2*np.pi*85*t)*np.exp(-t*40)
+def typing(a,k):
+    for i in range(k): add(X,a+i/34,click()[:1800],.07,rng.uniform(-.3,.3))
+s=[c[0] for c in T0]
+CH=[(45,52,57,60),(41,48,57,60),(45,52,57,64),(43,50,59,62),(41,48,57,64),(43,50,59,62),(45,52,60,64),(45,52,59,64)]
+for i,(a,d,_,_) in enumerate(T0): add(M,a,pad(CH[i],d+.5),.11,-.15); add(M,a+.01,pad([m+12 for m in CH[i][1:]],d+.5),.03,.3)
+b=0; ARP=[0,2,1,3,2,1,3,2]
+while b*.25<s[7]:
+    t=b*.25; i=max(j for j in range(8) if s[j]<=t+1e-6)
+    if b%2==0: u=T(.22); add(M,t,np.sin(2*np.pi*55*u)*np.exp(-u*16),.2 if b%8==0 else .1)
+    add(M,t,bell(n(CH[i][ARP[b%8]]+12),.5,9),.045,.4*np.sin(b)); b+=1
+for a in s[1:]: add(X,a,click(),.5)
+for i,m in enumerate((57,64,71,76)): add(X,s[7]+.5+i*.09,bell(n(m),3,1.3),.10,-.3+i*.2)
+typing(s[7]+1.1,26)
+if reel=='dolly-zoom':
+    add(X,.25,glide(45,64,2.7),.11); add(X,2.98,thump(),.7); add(X,s[1]+.3,glide(64,45,2.7),.07)
+    add(X,s[2]+.7,swoosh(2),.5); add(X,s[3]+.6,swoosh(1.9),.5); add(X,s[4]+.35,glide(45,62,1.75),.10); add(X,s[4]+2.3,glide(62,45,1.5),.08)
+    for i in range(3): add(X,s[5]+.9+i*.5,bell(n(76+i*3)),.06)
+    add(X,s[6]+.4,glide(45,69,3),.10); typing(s[6]+.4,42)
+elif reel=='corte-escondido':
+    def walk(a,t0,t1,r=1): # pés tocam o chão a cada meio ciclo
+        for q in np.arange(np.ceil(t0*2)/2,t1,.5): add(X,a+(q-t0)/r,step(),.5,.15*(-1)**int(q*2))
+    walk(0,0,5.6); walk(s[1],1.9,3.75,.62)
+    for c in(1.35,3.3,5.05): add(X,c-.3,swoosh(.6 if c!=3.3 else 1),.5)
+    add(X,s[1]+.8,swoosh(1.8),.5); add(X,s[2],swoosh(2.2),.5); add(X,s[2]+2.25,thump(),.85); add(X,s[2]+2.25,click(),.6)
+    walk(s[3],3.32,3.32+4.7*.8,.8)
+    for k,m in zip((.44,.62,.8),(69,72,76)): add(X,T0[4][2]+T0[4][3]*k,bell(n(m)),.12); add(X,T0[4][2]+T0[4][3]*k,click(),.4)
+    for k in(.16,.4,.68): add(X,T0[5][2]+T0[5][3]*k,thump(),.4)
+    walk(s[6],0,5.6); typing(s[6]+.5,38)
+else:
+    for c in(1.07,2.14): add(X,c,click(),.6)
+    add(X,s[1]+1.1,bell(n(58)),.10); add(X,s[1]+1.1,bell(n(59)),.10); add(X,s[3]+1.1,glide(57,69,.9),.07); add(X,s[3]+1.6,bell(n(76)),.1)
+    q=T0[4]; add(X,q[2]+q[3]*.36,click(),.6); add(X,q[2]+q[3]*.68,click(),.6)
+    for i,m in enumerate((72,76,79)): add(X,q[2]+q[3]*.68+i*.07,bell(n(m)),.08)
+    add(X,s[5]+.45,swoosh(1.15),.7); add(X,s[5]+1.03,thump(),.7); add(X,s[5]+1.03,bell(n(53)),.12); add(X,s[5]+1.03,bell(n(54)),.12)
+    for i in(1,2,3): add(X,s[6]+i*1.15,click(),.6)
+w=wave.open(f'voz/{reel}.wav'); v=np.frombuffer(w.readframes(-1),'<i2')/32768; v=np.interp(np.arange(int(len(v)*SR/w.getframerate()))*w.getframerate()/SR,np.arange(len(v)),v)[:N]; v=np.pad(v,(0,N-len(v)))
+e=np.zeros(N) # abaixa a música enquanto a voz fala
+for _,_,a,d in T0: e[max(0,int((a-.12)*SR)):int((a+d+.05)*SR)]=1
+k=int(.18*SR); c=np.cumsum(np.concatenate([np.zeros(k),e,np.zeros(k)])); e=(c[k:k+N]-c[:N])/k
+def room(x):
+    y=x.copy()
+    for d,g in((.071,.16),(.113,.12),(.167,.08)): j=int(d*SR); y[j:]+=x[:-j,::-1]*g
+    return y
+v=v/np.sqrt((v[np.abs(v)>.02]**2).mean())*.17
+x=room(M[:N])*(1.0-.55*e)[:,None]*.75+room(X[:N])*(1-.35*e)[:,None]*.75+v[:,None]
+f=int(.7*SR); x[-f:]*=np.linspace(1,0,f)[:,None]; x=np.tanh(x*1.2); x*=.85/np.abs(x).max()
+o=wave.open(out,'wb'); o.setnchannels(2); o.setsampwidth(2); o.setframerate(SR); o.writeframes((x*32767).astype('<i2').tobytes())

@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Reels Pires Film</title>
+<style>
+@font-face{font-family:Chakra;font-weight:700;src:url(fonts/chakra-petch-latin-700-normal.woff2)}
+@font-face{font-family:Plex;font-weight:500;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2)}
+@font-face{font-family:Plex;font-weight:700;src:url(fonts/ibm-plex-mono-latin-700-normal.woff2)}
+body{margin:0;background:#0b0906}svg{display:block}
+.h{font-family:Chakra;font-weight:700}.m{font-family:Plex;font-weight:500}.mb{font-family:Plex;font-weight:700}
+</style>
+<svg id="s" width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+<!-- Prévia: index.html?reel=dolly-zoom | corte-escondido | regra-180 -->
+<script>const q=new URLSearchParams(location.search);const R=q.get('reel')||'dolly-zoom',load=u=>new Promise(r=>{const e=document.createElement('script');e.src=u;e.onload=r;document.head.append(e)});
+window.ready=Promise.all([load('voz/'+R+'.js').then(()=>load('base.js')).then(()=>load(R+'.js')),...['700 20px Chakra','500 20px Plex','700 20px Plex'].map(f=>document.fonts.load(f,'Aãç'))]).then(()=>{
+if(!q.has('render')){const s=performance.now();(function f(){draw(((performance.now()-s)/1000)%DUR);requestAnimationFrame(f)})()}})</script>
