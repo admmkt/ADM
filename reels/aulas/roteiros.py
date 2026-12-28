@@ -141,7 +141,7 @@ R.update({
  (3.,[('nina','Partículas: a poeira aparece no ar.')]),
  (3.,[('nina','Camada de verniz. A pintura ganha brilho.')]),
  (3.,[('nina','Luz volumétrica. O feixe ganha corpo.')]),
- (3.,[('nina','Brilho HDR. A luz vaza, como numa lente.')]),
+ (3.,[('nina','O brilho HDR: a luz vaza, como numa lente.')]),
  (3.6,[('nina','Desfoque de movimento. Agora parece cinema.')]),
  (4.,[('nina','Antes, e depois. Qual mudou mais?')]),
  (3.8,[('nina','Me conta nos comentários.')])]})
