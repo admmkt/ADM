@@ -21,7 +21,7 @@ def infla(m):
     I=[np.arange(n)];J=[np.arange(n)];V=[np.full(n,4.)];M=np.pad(id_,1,constant_values=-1)
     for d in((0,1),(0,-1),(1,0),(-1,0)):j=M[k[:,0]+1+d[0],k[:,1]+1+d[1]];o=j>=0;I.append(np.where(o)[0]);J.append(j[o]);V.append(np.full(o.sum(),-1.))
     u=spsolve(coo_matrix((np.concatenate(V),(np.concatenate(I),np.concatenate(J)))).tocsc(),np.full(n,2.));h=np.zeros(m.shape);h[m]=np.sqrt(np.maximum(u,0));return h
-def monta(pasta,nome,up=2):
+def monta(pasta,nome,up=2,ajuste=None):
     im=cv2.imread(f'{pasta}/r-{nome}.png',-1);cor=im[...,:3];H,W=im.shape[:2]
     # limpa sobras do fundo (cinza-azulado e liso)
     L=cv2.cvtColor(cor,cv2.COLOR_BGR2LAB).astype(int);g=cv2.cvtColor(cor,cv2.COLOR_BGR2GRAY).astype(np.float32);liso=np.sqrt(np.maximum(cv2.blur(g*g,(5,5))-cv2.blur(g,(5,5))**2,0));fundo=(L[...,2]<123.5)&(L[...,1]<134)&(L[...,0]>58)&(L[...,0]<100)&(liso<4)
@@ -42,6 +42,7 @@ def monta(pasta,nome,up=2):
     for i,n_ in enumerate(nomes):amp[lb==i+1]={'cabelo':.13,'coque':.13,'calca':.06,'camisa':.05,'manga':.05,'tenis':.07,'barra':.05}.get(n_,.0)
     b=np.clip(edt(m)/6,0,1);z+=np.clip(fino,-30,30)*gf(amp,1.5)*b
     nx,ny=NARIZ[nome];nx-=OX[nome];yy,xx=np.mgrid[0:H,0:W];z+=13*np.exp(-((xx-nx)/9.)**2-((yy-ny)/7.)**2)+5*np.exp(-((xx-nx+2)/8.)**2-((yy-ny+18)/16.)**2)
+    if ajuste:z=ajuste(z,xx,yy)
     # malha densa: frente + costas costuradas na silhueta
     s=lambda a,i=cv2.INTER_CUBIC:cv2.resize(a.astype(np.float32),(W*up,H*up),interpolation=i)
     cb=np.isin(lb,[i+1 for i,n_ in enumerate(nomes) if n_ in('cabelo','coque','tenis')]);
@@ -62,7 +63,7 @@ def monta(pasta,nome,up=2):
     M[0]=M[-1]=0;M[:,0]=M[:,-1]=0;idx=-np.ones(M.shape,int);k=np.argwhere(M);n=len(k);idx[M]=np.arange(n);xy=np.c_[k[:,1]/up-W/2,H-k[:,0]/up]
     q=M[:-1,:-1]&M[1:,:-1]&M[:-1,1:]&M[1:,1:];a,b_,c_,e=idx[:-1,:-1][q],idx[1:,:-1][q],idx[1:,1:][q],idx[:-1,1:][q];F=np.c_[a,b_,c_,e];Fb=np.c_[a,e,c_,b_]+n
     E=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,3]],F[:,[3,0]]]);key=E[:,0]*n+E[:,1];rk=E[:,1]*n+E[:,0];bd=E[~np.isin(key,rk)];lado=np.c_[bd[:,1],bd[:,0],bd[:,0]+n,bd[:,1]+n]
-    v=np.concatenate([np.c_[xy,Z[M]],np.c_[xy,Zc[M]-.5]]);return dict(v=v,f=np.concatenate([F,Fb,lado]),c=np.concatenate([C[M],Ct[M]]).clip(0,1),lb=lb,H=H)
+    v=np.concatenate([np.c_[xy,Z[M]],np.c_[xy,Zc[M]-.5]]);return dict(v=v,f=np.concatenate([F,Fb,lado]),c=np.concatenate([C[M],Ct[M]]).clip(0,1),lb=lb,H=H,W=W,frente=cc,costas=cv2.GaussianBlur(ct,(0,0),2),px=np.c_[k[:,1],k[:,0]]/up,nomes=np.array(nomes))
 if __name__=='__main__':
     d=monta(sys.argv[1],sys.argv[3]);np.savez(sys.argv[2],**d);print(sys.argv[3],2*len(d['f']),'triângulos')
     r=np.random.default_rng(4).integers(60,255,(30,3));r[0]=255;cv2.imwrite(sys.argv[2].replace('.npz','.png'),r[d['lb']].astype(np.uint8))

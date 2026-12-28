@@ -1,0 +1,5 @@
+__pycache__/
+aulas/voz/*.wav
+aulas/quadros/
+3d/blender/*.npz
+3d/blender/*.png
