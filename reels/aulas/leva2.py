@@ -13,8 +13,8 @@ def dolly(T,m):
     def vai(a,b,L0=40.,L1=7.2):return lambda t:(lambda L:(L,L/7))(math.exp(math.log(L0)+(math.log(L1)-math.log(L0))*E_((t-a)/(b-a))))
     L=[dz_cena(T[0],T[1],vai(T[0]+.25,T[0]+2.95),[('Ele não se mexeu.',0),('O mundo, sim.',1)]),
        dz_cena(T[1],T[2],vai(T[1]+.3,T[1]+3.,7.2,40.),[('O rosto fica',0),('do mesmo tamanho.',1)],ov=[('regua',)])]
-    L.append(professor(T[2],T[3],'camera','teo',[('Só a câmera chega:',0),('ele cresce.',1)],tv(de_banco('perto',.6,960)),ov=[('selo','câmera anda')]))
-    L.append(professor(T[3],T[4],'camera','teo',[('Só o zoom abre:',0),('ele diminui.',1)],tv(de_banco('zoom',.6,960)),ov=[('selo','zoom abre')]))
+    L.append(professor(T[2],T[3],'camera','teo',[('Só a câmera chega:',0),('ele cresce.',1)],tv(de_banco('perto',.6,960),brilho=.7),ov=[('selo','câmera anda')]))
+    L.append(professor(T[3],T[4],'camera','teo',[('Só o zoom abre:',0),('ele diminui.',1)],tv(de_banco('zoom',.6,960),brilho=.7),ov=[('selo','zoom abre')]))
     a=T[4];L.append(dz_cena(a,T[5],lambda t:vai(a+.35,a+2.1)(t) if t<a+2.2 else vai(a+2.3,a+3.8,7.2,40.)(t),[('Junta os dois:',0),('só o fundo muda.',1)],ov=[('botoes',['câmera anda','zoom abre'],['câmera anda','zoom abre'])]))
     def cone(Lz,t,d):
         u=E_((t-.6)/1.)*(1-E_((t-3.2)/.8));y=263;cx=90+430*u;ab=.16+.42*u;xf=860;h=(xf-cx)*math.tan(ab);Lz.pol([(cx+30,y),(xf,y-h),(xf,y+h)],(44,33,8));Lz.lin([(cx+30,y),(xf,y-h)],AMB,4);Lz.lin([(cx+30,y),(xf,y+h)],AMB,4);Lz.ret(xf,20,16,486,(90,70,40),4)
@@ -28,7 +28,7 @@ F['dolly-zoom']=dolly
 def regua(K,I,p,t,t0):
     k=min(1,(t-t0-.3)/.3)
     if k<=0:return
-    for y in(575,1075):
+    for y in(436,858):
         for x in range(60,1020,44):cv2.line(I,(x,y),(int(x+26*k),y),tuple(float(v) for v in AMB),6,cv2.LINE_AA)
 E.regua=regua
 def selo(K,I,p,t,t0,s,y=1340):
