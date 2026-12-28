@@ -167,7 +167,7 @@ window.draw=t=>{const [n,a,tl,d]=cena(t);a2.clearRect(0,0,1080,1920);let s=somb+
   if(n<=NI)render3d(t,estado(n,tl));
   else if(n===NI+1){w=1080*(tl<1?mix(1,.42,io(cl(tl/.9))):tl<2.1?mix(.42,.74,io(cl((tl-1)/1))):mix(.74,.06,io(cl((tl-2.1)/1.3))));render3d(t,Array(NI+1).fill(0));a2.save();a2.beginPath();a2.rect(0,0,w,1920);a2.clip();a2.drawImage(c3,0,0,1080,1920);a2.restore();render3d(t,cheio);s+=`<rect x="${w-4}" width="8" height="1920" fill="${PAPER}"/><circle cx="${w}" cy="1000" r="34" fill="${PAPER}"/><path d="M${w-8} 986L${w-22} 1000L${w-8} 1014M${w+8} 986L${w+22} 1000L${w+8} 1014" stroke="${INK}" stroke-width="6" fill="none"/>`}
   else{render3d(t,cheio);s+=`<rect width="1080" height="1920" fill="${INK}" opacity="${.78*cl(tl/.4)}"/>`}
-  if(n===0)s+=title(t,-1,[['Só código.'],['Faltam 12 itens.',C]],126,410)+mono(t,a+.3,'> ainda é massinha',470);
+  if(n===0)s+=title(t,-1,[['Só código.'],['Faltam 12 itens.',C]],126,410)+mono(t,a+.3,'> ainda é massinha',470).replace(MUTED,PAPER).replace('font-size="36"','font-size="42"');
   else if(n<=NI){const [x,y]=IT[n];s+=`<g transform="translate(60 222)"><rect width="118" height="74" rx="8" fill="${C}"/>${txt(59,56,String(n).padStart(2,'0'),56,INK,'h','middle')}</g>`+title(t,a+.02,[[x]],112,400)+mono(t,a+.2,'> '+y,462).replace('font-size="36"','font-size="42"').replace(MUTED,PAPER)}
   else if(n===NI+1)s+=title(t,a+.02,[['Qual mudou'],['mais?',C]],140,430)+(w>300?txt(90,1460,'antes',44,PAPER):'')+(w<760?txt(990,1460,'depois',44,C,'mb','end'):'');
   if(n<=NI)for(let i=0;i<NI;i++)s+=`<rect x="${60+i*80.6}" y="1530" width="72" height="14" rx="4" fill="${i<n?C:'#3a2e1c'}"/>`;

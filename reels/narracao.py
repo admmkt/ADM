@@ -135,7 +135,7 @@ R={
  ("Este carro é só código. Faltam doze coisas para parecer cinema.",4),
  ("Material físico. O plástico vira cromo e couro.",3),
  ("Mapa de normais. O asfalto ganha textura.",3),
- ("Mapa alfa. O quadrado vira folha.",3),
+ ("Mapa alfa: o quadrado vira flor.",3),
  ("Sombras. O carro encosta no chão.",3),
  ("Luz da imagem. O céu ilumina a cena.",3),
  ("Material emissivo: a cidade acende.",3),
