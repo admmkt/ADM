@@ -41,6 +41,11 @@ def limpa(q,c):
         if l<999:m=cv2.dilate(cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((3,3))),np.ones((3,3)))
         c[...,3]*=1-cv2.GaussianBlur(m.astype(np.float32),(0,0),.7)
     return c
+def alisa(b):
+    """contorno do antebraço e do punho sem farpas: a borda de cada lado vira uma curva contínua (só corta, nunca acrescenta)"""
+    T=b['T']=b['T'].copy();n,m=T.shape[:2];r=(n-1)/b['fim'];a=T[...,3]>110;v=(np.arange(m)+.5)/m;u=np.arange(n)/r;ok=SS(b['manga']+8,b['manga']+20,u)*(1-SS(b['punho']+20,b['punho']+34,u));ha=a.any(1);lo=np.where(ha,a.argmax(1),0)/m;hi=np.where(ha,m-a[:,::-1].argmax(1),m)/m;k=int(11*r)|1;sg=5*r
+    env=lambda x:cv2.GaussianBlur(cv2.dilate(x.astype(np.float32).reshape(-1,1),np.ones((k,1)),borderType=cv2.BORDER_REPLICATE),(1,0),1,sigmaY=sg,borderType=cv2.BORDER_REPLICATE).ravel()
+    L,H=env(lo)*ok,1-env(1-hi)*ok;g=np.clip((v[None]-L[:,None])/.05,0,1)*np.clip((H[:,None]-v[None])/.05,0,1);g=1-(1-g)*ok[:,None];T[:]=(T*(g[...,None] if T[...,:3][T[...,3]<1].max(initial=0)<=1 else np.dstack([np.ones_like(g)]*3+[g]))).astype(T.dtype)
 def carrega(q):
     if q in _c:return _c[q]
     c,xs=frente(q);c=limpa(q,c[:,CX-XM:CX+XM].copy());c[...,:3]*=c[...,3:]/255;T=cv2.resize(c,None,fx=U,fy=U,interpolation=cv2.INTER_CUBIC).clip(0,255);T[...,:3]=np.minimum(T[...,:3],T[...,3:]);S=[]
@@ -53,6 +58,8 @@ def carrega(q):
                 if al[gy[i]:gy[i+1]+1,x0:x0+ps+1].any():a=i*n+j;F+=[(a,a+1,a+n),(a+1,a+n+1,a+n)]
         F=np.array(F);u,inv=np.unique(F,return_inverse=True);V=V[u];S.append((V,inv.reshape(F.shape),pesos(q,V[:,0],V[:,1])))
     be,bd=tira(q,'e'),tira(q,'d')
+    for l,b in(('e',be),('d',bd)):
+        if not(l=='d' and q in RELOGIO):alisa(b)
     if q=='lia': # pele com pele: a sombra da emenda do ombro sai
         for b in(be,bd):b['T'][:24]=b['T'][24:25]
     _c[q]=(T,xs,S,be,bd,int(np.where(c[...,3]>128)[0].max()));return _c[q]
@@ -94,7 +101,7 @@ def boneco(q,p={},E=2.,W=1360,H=1130,tam=None,orig=None):
         V1=sum(w[k][:,None]*ap(M[k if k in M else k+l],V) for k in w);R=triang(T,(V+[XM,0])*U+(U-1)/2,tela(V1),F,tam);D=R+D*(1-R[...,3:]/255)
     L=[];cm=[D]
     for l,b,a in(('e',be,p['esq']),('d',bd,p['dir'])):
-        P,Q=linha(xs,l,b,a,E,.15 if q=='caio' else .5);P,Q=[ap(M['t'],v-[CX,0]) for v in(P,Q)];D=np.zeros_like(D) if camadas else D;malha(D,b['T'],tela(P),tela(Q));cm.append(D);u=np.linspace(0,b['fim'],110);L.append([((P+Q)/2)[i] for i in [int(np.searchsorted(u,v)) for v in(b['manga']*.25,b['cotovelo'],b['punho'])]+[107]])
+        P,Q=linha(xs,l,b,a,E,.15 if q=='caio' else .5);P,Q=[ap(M['t'],v-[CX,0]) for v in(P,Q)];D=np.zeros_like(D) if camadas else D;malha(D,mao(b,a),tela(P),tela(Q));cm.append(D);u=np.linspace(0,b['fim'],110);L.append([((P+Q)/2)[i] for i in [int(np.searchsorted(u,v)) for v in(b['manga']*.25,b['cotovelo'],b['punho'])]+[107]])
     if camadas:return cm,[tela(a[0]) for a in L]
     if p['ossos']:
         G=D.copy();cor=(0,176,255,255);pt=lambda v:tuple(np.round(tela(v)).astype(int).tolist());j=J;cad=[[j['bacia'],j['peito'],j['pescoco'],j['testa']]]+[[j['bacia']]+j['perna_'+l] for l in 'ed']+[[j['pescoco']]+a for a in L]

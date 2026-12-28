@@ -14,12 +14,22 @@ def malha(D,T,P,Q,cor=1.):
                 mx[Y[k],X[k]]=(V[0]+b*(V[1]-V[0])+c*(V[2]-V[0]))[k];my[Y[k],X[k]]=(U[0]+b*(U[1]-U[0])+c*(U[2]-U[0]))[k]
     t=T.copy();t[...,:3]*=t[...,3:]/255;R=cv2.remap(t.astype(np.float32),mx,my,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT)*(mx>=0)[...,None];R=np.clip(R,0,255);D[:]=R+D*(1-R[...,3:]/255)
 RECOLHE=1.
+def giro_mao(ang):
+    """0 = braço para baixo (dorso à vista, polegar para dentro); 1 = braço aberto ou erguido (palma à frente, polegar para cima e para a cabeça)"""
+    return float(SS(62,40,np.float64(ang[0]+ang[1])))
+def mao(b,ang):
+    """textura da tira com a mão já girada no punho"""
+    if giro_mao(ang)<=.5:return b['T']
+    if 'Tg' not in b:
+        T=b['T'];s=SS(b['punho']+1,b['punho']+9,np.linspace(0,b['fim'],len(T)))[:,None,None];b['Tg']=(T*(1-s)+T[:,::-1]*s).astype(T.dtype)
+    return b['Tg']
 def linha(OM,lado,b,ang,E,cai=.5):
     """linha central do braço: ang=(ombro, cotovelo, punho) em graus; 0 = horizontal, positivo = para baixo"""
     s=OM[0 if lado=='e' else 1];O,I=np.array(s,float);sg=-1 if lado=='e' else 1;u=np.linspace(0,b['fim'],110);w=np.interp(u,b['u'],b['w']);w0=np.linalg.norm(O-I);a=np.radians(ang[0])*SS(0,b['manga']*.8+8,u)+np.radians(ang[1])*SS(b['cotovelo']-w[45]*.6,b['cotovelo']+w[45]*.6,u)+np.radians(ang[2])*SS(b['punho']-12,b['punho']+14,u)
     wm=np.interp(b['manga']+6,b['u'],b['w']);c0=(O+I)/2;alvo=O[1]+wm/2+w0*.03;du=np.gradient(u);dirx,diry=np.cos(a),np.sin(a);cx=c0[0]+sg*np.r_[0,np.cumsum(dirx[1:]*du[1:])];cy=c0[1]+(alvo-c0[1])*SS(0,b['manga']*.7+6,u)+np.r_[0,np.cumsum(diry[1:]*du[1:])]
     h=np.clip(ang[0]/70,0,1)*RECOLHE*SS(0,b['manga']*.75,u);cx=cx-sg*h*b['manga']*.24;cy=cy+h*b['manga']*.13   # braço abaixado: o ombro recolhe e desce
     N=np.c_[-diry*-sg*-1*0+diry*sg,-dirx];P=np.c_[cx,cy]+N*w[:,None]/2;Q=np.c_[cx,cy]-N*w[:,None]/2
+    g=giro_mao(ang);f=1-(1-max(.45,abs(np.cos(np.pi*g))))*SS(b['punho']-4,b['punho']+14,u)[:,None];C_=(P+Q)/2;P,Q=C_+(P-C_)*f,C_+(Q-C_)*f   # no meio do giro a mão aparece de lado
     k=(1-SS(0,b['manga']*.75+4,u))[:,None];g0=np.radians(max(ang[0],0)*cai);P0=O+np.c_[sg*u*.95*np.cos(g0),u*np.sin(g0)];Q0=I+np.c_[sg*u*.55,u*0];P[0],Q[0]=O,I;P=P*(1-k)+(P0*k+P*0);Q=Q*(1-k)+Q0*k
     return P,Q
 PESCOCO=dict(teo=(215,222),caio=(185,222),bento=(245,232),lia=(180,232),nina=(200,242),dora=(195,285))
@@ -30,7 +40,7 @@ def personagem(q,esq=(0,0,0),dir=(0,0,0),E=2.,W=1300,H=1090,cabeca=0.,quadril=0.
         nx,ny=np.float32((CX+ox)*E),np.float32((PESCOCO[q][1]+oy)*E);Y,X=np.mgrid[:D.shape[0],:D.shape[1]].astype(np.float32);a=np.radians(cabeca)*SS(ny+14*E,ny-34*E,Y).astype(np.float32);co,se=np.cos(a),np.sin(a);C=cv2.remap(C.astype(np.float32),(nx+(X-nx)*co+(Y-ny)*se).astype(np.float32),(ny-(X-nx)*se+(Y-ny)*co).astype(np.float32),cv2.INTER_CUBIC).clip(0,255)
     D[:]=C;L=[]
     for l,b,a in(('e',be,esq),('d',bd,dir)):
-        P,Q=linha(xs,l,b,a,E);malha(D,b['T'],(P+[ox,oy])*E,(Q+[ox,oy])*E);u=np.linspace(0,b['fim'],110);k=[int(np.searchsorted(u,v)) for v in(b['manga']*.25,b['cotovelo'],b['punho'])]+[107];L.append((((P+Q)/2+[ox,oy])*E,k))
+        P,Q=linha(xs,l,b,a,E);malha(D,mao(b,a),(P+[ox,oy])*E,(Q+[ox,oy])*E);u=np.linspace(0,b['fim'],110);k=[int(np.searchsorted(u,v)) for v in(b['manga']*.25,b['cotovelo'],b['punho'])]+[107];L.append((((P+Q)/2+[ox,oy])*E,k))
     if ossos: # esqueleto por cima
         G=D.copy();cor=(0,176,255,255);n=np.array([CX+ox,PESCOCO[q][1]+oy])*E;pt=lambda v:tuple(np.round(v).astype(int).tolist());j=[n]
         for M_,k in L:
