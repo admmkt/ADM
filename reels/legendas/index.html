@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Calendário dos reels</title>
-<meta name="claude:search" content="Calendário de postagem e legendas prontas de 15 reels sobre audiovisual da Pires Film. Mostra quatro posts por semana com a capa de cada vídeo; dá para mudar a data de início e copiar legenda, hashtags e comentário fixado. Fundo escuro com âmbar. Também chamado de plano de conteúdo ou cronograma de Instagram e TikTok.">
+<meta name="claude:search" content="Calendário de postagem e legendas prontas de 15 reels sobre audiovisual da Pires Film. Mostra quatro posts por semana com a capa de cada vídeo; dá para mudar a data de início e assistir e baixar cada vídeo e copiar legenda, hashtags e comentário fixado. Fundo escuro com âmbar. Também chamado de plano de conteúdo ou cronograma de Instagram e TikTok.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
 <style>
@@ -19,22 +19,22 @@ input{font:inherit;color:var(--ink);background:var(--p);border:1px solid var(--l
 .sem b{display:block;color:var(--a);font-size:15px}
 .semt{font-weight:600;color:var(--s);margin:0}
 article{display:grid;grid-template-columns:190px minmax(0,1fr);gap:22px;padding:24px 0;border-top:1px solid var(--l)}
-article>img{width:100%;border-radius:10px;display:block}
+article>video{width:100%;aspect-ratio:9/16;border-radius:10px;display:block;background:#000}button:disabled{opacity:.75;cursor:progress}.av{color:var(--s);font-size:14px;margin:0 0 10px}.av:empty{display:none}
 .d{color:var(--a);font-weight:600;margin:0 0 4px}.m{color:var(--s);font-size:14px;margin:6px 0 12px}
 .t{white-space:pre-line;background:var(--p);border-radius:10px;padding:14px 16px;margin:0 0 10px;max-width:none;overflow-wrap:anywhere}
 button{font:600 16px "IBM Plex Sans",sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--a);background:var(--a);color:#1a1000;cursor:pointer;margin:0 8px 8px 0}
 button.b{background:none;color:var(--a)}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 li{margin:8px 0;max-width:72ch}.f{font-size:14px;color:var(--s)}
-@media(max-width:620px){article{grid-template-columns:minmax(0,1fr)}article>img{width:150px}.sem{gap:7px}.sem a{font-size:13px}.sem b{font-size:13px}}
+@media(max-width:620px){article{grid-template-columns:minmax(0,1fr)}article>video{width:min(100%,240px)}.sem{gap:7px}.sem a{font-size:13px}.sem b{font-size:13px}}
 </style></head><body>
 <header><h1>Calendário dos 15 reels</h1>
-<p>Quatro posts por semana, às 19h, o mesmo vídeo no Instagram e no TikTok. Toque numa capa para ir à legenda.</p>
+<p>Quatro posts por semana, às 19h, o mesmo vídeo no Instagram e no TikTok. Toque numa capa para assistir, baixar o vídeo e copiar a legenda.</p>
 <div class="ini"><label for="inicio">Primeiro post em</label><input type="date" id="inicio"><span id="fim" class="f"></span></div></header>
 <main><div id="cal"></div>
-<h2>Legendas para copiar</h2><div id="lista"></div>
+<h2>Vídeos e legendas</h2><div id="lista"></div>
 <h2>Antes de cada post</h2><ul>
 <li>Suba o arquivo original em cada rede. Se baixar de uma para postar na outra, vem com marca d’água.</li>
-<li>Escolha a capa no segundo indicado em cada post. É o quadro da imagem ao lado.</li>
+<li>Escolha a capa no segundo indicado em cada post. É o quadro que aparece antes de o vídeo tocar.</li>
 <li>Marque o vídeo como feito com IA. As vozes são sintéticas e a imagem é animação.</li>
 <li>Publique o comentário sugerido e fixe no topo. Responda os primeiros comentários no mesmo dia.</li>
 </ul>
@@ -156,11 +156,12 @@ Material, relevo, furos, sombras, luz do ambiente, letreiro aceso, reflexo no ch
 Cada uma muda pouco. Juntas, mudam tudo.
 
 Qual fez mais diferença? Comenta o número.`,'#3d #animação3d #motiondesign #bastidores #piresfilm','A nossa aposta é a 10, luz volumétrica. E a sua?']];
+const MB=[16, 13, 13, 12, 13, 12, 12, 11, 13, 12, 12, 17, 12, 11, 19];R.forEach((r,i)=>r[7]=MB[i]);
 const F={Nina:'edição',Dora:'produção','Téo':'câmera',Lia:'luz',Bento:'som',Caio:'direção'},O=[0,2,4,6];
 const $=i=>document.getElementById(i),ini=$('inicio'),K='reels-inicio';
 const dia=(i,d)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+Math.floor(i/4)*7+O[i%4]);
 const c=(d,o)=>d.toLocaleDateString('pt-BR',o).replace('.','');
-$('lista').innerHTML=R.map((r,i)=>`<article id="${r[0]}"><img src="capas/${r[0]}.jpg" alt="Capa: ${r[1]}" loading="lazy"><div><p class="d" data-i="${i}"></p><h3>${r[1]}</h3><p class="m">Com ${r[2]} (${F[r[2]]}). Capa em ${r[3]}. Arquivo: ${r[0]}.mp4</p><p class="t">${r[4]}\n\n${r[5]}</p><button data-c="${i}">Copiar legenda e hashtags</button><p class="m">Comentário para fixar</p><p class="t">${r[6]}</p><button class="b" data-f="${i}">Copiar comentário</button></div></article>`).join('');
+$('lista').innerHTML=R.map((r,i)=>`<article id="${r[0]}"><video controls playsinline preload="none" poster="capas/${r[0]}.jpg" src="videos/${r[0]}.mp4" aria-label="${r[1]}"></video><div><p class="d" data-i="${i}"></p><h3>${r[1]}</h3><p class="m">Com ${r[2]} (${F[r[2]]}). Capa em ${r[3]}. ${r[7]} MB</p><button data-v="${i}">Baixar vídeo</button><p class="av" role="status"></p><p class="t">${r[4]}\n\n${r[5]}</p><button data-c="${i}">Copiar legenda e hashtags</button><p class="m">Comentário para fixar</p><p class="t">${r[6]}</p><button class="b" data-f="${i}">Copiar comentário</button></div></article>`).join('');
 function mostra(){
  const [a,m,d]=ini.value.split('-').map(Number);if(!a||a<2000)return;const D=new Date(a,m-1,d);let h='';
  for(let s=0;s<4;s++)h+=`<p class="semt">Semana ${s+1}</p><ul class="sem">`+R.slice(s*4,s*4+4).map((r,j)=>{const x=dia(s*4+j,D);return `<li style="margin:0"><a href="#${r[0]}"><img src="capas/${r[0]}.jpg" alt=""><b>${c(x,{weekday:'short'})}, ${c(x,{day:'2-digit',month:'2-digit'})}</b>${r[1]}</a></li>`}).join('')+'</ul>';
@@ -172,4 +173,15 @@ ini.addEventListener('change',()=>{mostra();try{localStorage.setItem(K,ini.value
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-c],[data-f]');if(!b)return;const r=R[b.dataset.c??b.dataset.f],o=b.dataset.o||(b.dataset.o=b.textContent);
  try{await navigator.clipboard.writeText(b.dataset.c!=null?r[4]+'\n\n'+r[5]:r[6]);b.textContent='Copiado'}catch(x){const s=getSelection(),g=document.createRange();g.selectNodeContents(b.previousElementSibling);s.removeAllRanges();s.addRange(g);b.textContent='Texto selecionado: copie pelo menu'}
  setTimeout(()=>b.textContent=o,2200)});
+const guarda={};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-v]');if(!b||b.disabled)return;const r=R[b.dataset.v],n=r[0]+'.mp4',av=b.nextElementSibling;
+ b.disabled=true;av.textContent='';
+ try{
+  let f=guarda[n];
+  if(!f){b.textContent='Preparando 0%';const q=await fetch('videos/'+n);if(!q.ok)throw{code:'rede'};const L=q.body.getReader(),p=[];let t=0;for(;;){const {done,value}=await L.read();if(done)break;p.push(value);t+=value.length;b.textContent='Preparando '+Math.min(99,Math.round(t/r[7]/1e4))+'%'}f=guarda[n]=new Blob(p,{type:'video/mp4'})}
+  b.textContent='Confirme para salvar';
+  const d=await window.claude?.use?.('downloads');if(!d)throw{code:'unavailable'};
+  await d.save({filename:n,data:f});av.textContent='Vídeo enviado para o seu aparelho.';
+ }catch(x){av.textContent=x.code==='declined'?'Download cancelado. Toque de novo quando quiser.':x.code==='rate_limited'?'Já há um download esperando sua confirmação. Tente de novo em instantes.':x.code==='rede'||x instanceof TypeError?'A conexão falhou. Tente de novo.':'Não dá para baixar por aqui. Abra esta página no navegador, em claude.ai, com a sua conta.'}
+ b.textContent='Baixar vídeo';b.disabled=false});
 }</script></body></html>
