@@ -9,12 +9,12 @@ from leva2 import CAM_P
 def passo_(a,h,t,p,f=2.,k=1.):
     """andar: sobe e desce a cada passo, com balanço"""
     w=t*f*math.pi;h['dz']=.13*k*abs(math.sin(w));h['incl']=h.get('incl',0)*.3+1.6*k*math.sin(w);c=h['cab'];h['cab']=(c[0]*.5,c[1]*.5+1.4*k*math.sin(2*w),c[2]*.5-1.8*k*math.sin(w))
-def corredor(t0,t1,tit,tempo,tomada='a',q='caio',W=6.6,cz=7.7,vel=2.6,col=(1.35,3.5,5.25),let=2.4,ak=None,**k):
+def corredor(t0,t1,tit,tempo,tomada='a',q='caio',W=6.6,cz=7.7,vel=2.6,col=(1.35,3.5,5.25),let=2.4,ak=None,zlet=0,**k):
     """tempo(t)-> relógio da caminhada; col: instantes em que a coluna cobre a lente; let: quando o letreiro passa"""
     def an(nc,t,p):
         u=tempo(t)
         if nc=='parede':return dict(x=-((u*vel)%2.)+1.)
-        if nc=='letreiro':return dict(x=min(14,max(-14,-(u-let)*vel)))
+        if nc=='letreiro':return dict(x=min(14,max(-14,-(u-let)*vel)),z=zlet)
         x=min((-(u-c)*vel*4.4 for c in col),key=abs);return dict(x=max(-13,min(13,x)),borrao=24)
     a=A(q,-.2,0,-5,fala=False,fn=lambda a,h,t,p:passo_(a,h,tempo(t)*(1. if vel<4 else 1.55),p,k=1. if vel<4 else 2.1),**(ak or {}));return P(t0,t1,'corredor',C(0,cz,W),[a],tit,((0,0,0,1),(0,0,0,1)),tomada=tomada,camadas={'parede':(12.5,.8),'letreiro':(12,.8),'coluna':(-9,0)},anima=an,semfeixe=True,foco=(0,0,0),**k)
 def escondido(T,m):
@@ -36,10 +36,11 @@ def escondido(T,m):
     a,d=m['cenas'][4][2],m['cenas'][4][3]
     def compara(K,t,p):
         from leva1 import lado
-        I=lado(('ta','tb'),('gravação 1','gravação 2'),h=600,cy=930,z=1.,yl=22)(K,t,p)
-        for f,(x1,y1,x2,y2,r,s) in zip((.44,.62,.8),((225,395,700,395,95,'camisa'),(233,200,707,200,105,'letreiro'),(60,300,880,300,60,'luz'))):
+        I=lado(('ta','tb'),('gravação 1','gravação 2'),h=600,cy=800,z=1.,yl=14)(K,t,p)
+        for f,(x1,y1,x2,y2,r,s) in zip((.44,.62,.8),((225,440,700,440,88,'camisa'),(226,143,694,143,0,'letreiro'),(112,340,785,340,48,'luz'))):
             k=min(1,max(0,(t-a-d*f)/.2))
-            if k>0:[cv2.circle(I,(int(x),int(y)),int(r*(1.4-.4*k)),tuple(float(v) for v in AMB),6,cv2.LINE_AA) for x,y in((x1,y1),(x2,y2))]
+            if k>0 and not r:[cv2.rectangle(I,(int(x-156*(1.2-.2*k)),int(y-64*(1.2-.2*k))),(int(x+156*(1.2-.2*k)),int(y+64*(1.2-.2*k))),tuple(float(v) for v in AMB),6,cv2.LINE_AA) for x,y in((x1,y1),(x2,y2))]
+            elif k>0:[cv2.circle(I,(int(x),int(y)),int(r*(1.4-.4*k)),tuple(float(v) for v in AMB),6,cv2.LINE_AA) for x,y in((x1,y1),(x2,y2))]
         return I
     L.append(professor(T[4],T[5],'ilha','nina',[('Mudaram',0),('três coisas.',1)],tv(compara,y=490)))
     def passos(Lz,t,d):
@@ -49,7 +50,7 @@ def escondido(T,m):
     L.append(professor(T[5],T[6],'ilha','nina',[('Pra fazer:',0),('três passos.',1)],tv(lousa(passos))))
     L+=dupla_(T[6],T[7],[('Hitchcock já',0),('fazia isso.',1)],lambda t:(t-T[6])*1.05,ov=[('mono','> Festim Diabólico (1948)')])
     L.append(fecho(T[7],T[8],'ilha',['nina','teo'],[('Quantas mudanças',0),('você viu?',1)],'comenta sem olhar os outros'))
-    b=corredor(0,2.2,None,lambda t:2.4+.0*t,col=(-9,),let=2.4);b.update(banco=True,nome='ta');L.append(b);b=corredor(0,2.2,None,lambda t:4.7,'b',ak=AZ,col=(-9,),let=4.7);b.update(banco=True,nome='tb');L.append(b);return L
+    b=corredor(0,2.2,None,lambda t:2.4+.0*t,col=(-9,),let=2.4,zlet=1.5);b.update(banco=True,nome='ta');L.append(b);b=corredor(0,2.2,None,lambda t:4.7,'b',ak=AZ,col=(-9,),let=4.7,zlet=1.5);b.update(banco=True,nome='tb');L.append(b);return L
 F['corte-escondido']=escondido
 def marca_(K,I,p,t,t0,a):
     if t>=a:k=min(1,(t-a)/.15);cv2.rectangle(I,(40,480),(1040,1420),tuple(float(v) for v in AMB),8,cv2.LINE_AA);E.selo(K,I,p,t,a,'corte aqui',1310)
