@@ -97,7 +97,7 @@ E.celular=celular
 # ---------- ângulo
 def angulo(T,m):
     baixo=dict(x=0,z=8.4,W=8.2,D=17,alt=1.0);alto=dict(x=0,z=6.9,W=10.6,D=17,alt=16.5)
-    s=lambda t0,t1,c,tit,q='bento',set='direcao',**k:P(t0,t1,set,dict(c),[A(q,0,0,0,fala=k.pop('fala',False),sob=k.pop('sob',0.),olha=0)],tit,k.pop('mov',((0,0,0,1),(0,0,1.2,1))),props='limpo',**k)
+    s=lambda t0,t1,c,tit,q='bento',set='direcao',**k:P(t0,t1,set,dict(c),[A(q,0,0,0,fala=k.pop('fala',False),sob=k.pop('sob',0.),olha=0,gestos=[(t0-1,*(('cintura','cintura') if q=='bento' else ('solto','solto')),{})])],tit,k.pop('mov',((0,0,0,1),(0,0,1.2,1))),props='limpo',**k)
     L=[dupla(T[0],T[1],'direcao','caio','bento',[('Quem manda',0),('nessa cena?',1)]),
        s(T[1],T[2],baixo,[('Câmera baixa:',0),('gigante.',1)],sob=-.6),s(T[2],T[3],alto,[('Câmera alta:',0),('indefeso.',1)],sob=.8),
        s(T[3],T[4],C(0,7.6,6.6),[('Na altura dos olhos:',0),('iguais.',1)]),
@@ -105,7 +105,7 @@ def angulo(T,m):
     L.append(professor(T[5],T[6],'direcao','caio',[('No diálogo,',0),('mostra quem manda.',1)],tv(lado(('baixo','alto'),('de baixo: manda','de cima: obedece'),yl=22))))
     L.append(P(T[6],T[7],'direcao',dict(baixo,W=7.6),[A('caio',0,0,0)],[('Cidadão Kane',0),('filmou assim.',1)],((0,0,0,1),(0,0,1.5,1)),props='limpo',ov=[('mono','> 1941')]))
     L.append(fecho(T[7],T[8],'direcao',['caio','bento'],[('Antes de gravar:',0),('quem manda?',1)],'comenta: gigante ou indefeso?'))
-    b=s(0,3,dict(baixo,W=6.6),None,sob=-.6);b.update(banco=True,nome='baixo');L.append(b);b=s(0,3,dict(alto,W=8.2),None,q='teo',sob=.8);b.update(banco=True,nome='alto');L.append(b);return L
+    [b.update(gestos=[(L[i]['t0']-1,'cintura','cintura',{})]) for i in(0,4) for b in L[i]['at'] if b['q']=='bento'];b=s(0,3,dict(baixo,W=6.6),None,sob=-.6);b.update(banco=True,nome='baixo');L.append(b);b=s(0,3,dict(alto,W=8.2),None,q='teo',sob=.8);b.update(banco=True,nome='alto');L.append(b);return L
 F['angulo-e-poder']=angulo
 def lado(ns,rot,h=560,cy=860,z=1.25,yl=None):
     """dois planos lado a lado no telão"""
@@ -118,11 +118,11 @@ def lado(ns,rot,h=560,cy=860,z=1.25,yl=None):
     return f
 # ---------- regra dos 180
 def regra(T,m):
-    def close(t0,t1,q,vira,tit,x=0,**k):return P(t0,t1,k.pop('set','escritorio'),C(0,7.9,5.4),[A(q,(-.35 if vira else .35)+x,0,(-16 if vira else 16),espelho=vira,fala=False,olha=5,relevo=1.)],tit,((0,0,0,1),(0,0,1.,1)),**k)
+    def close(t0,t1,q,vira,tit,x=0,**k):return P(t0,t1,k.pop('set','escritorio'),C(0,7.9,5.4),[A(q,(-.35 if vira else .35)+x,0,(-16 if vira else 16),espelho=vira,fala=False,olha=5,relevo=1.,perfil=-1 if vira else 1)],tit,((0,0,0,1),(0,0,1.,1)),**k)
     ti=[('Por que isso',0),('parece estranho?',1)];h=(T[0]+T[1])/2
     L=[close(T[0],h,'lia',False,ti),close(h,T[1],'teo',False,ti)]
     L.append(professor(T[1],T[2],'direcao','caio',[('Os dois olham',0),('pro mesmo lado.',1)],tv(lado(('lia-d','teo-d'),('plano 1  →','plano 2  →')))))
-    par=lambda:[A('lia',-2.2,0,14,fala=False,olha=6),A('teo',2.2,0,-14,espelho=True,fala=False,olha=6)]
+    par=lambda:[A('lia',-2.2,0,14,fala=False,olha=6,perfil=1),A('teo',2.2,0,-14,espelho=True,fala=False,olha=6,perfil=-1)]
     L.append(P(T[2],T[3],'escritorio',C(0,7.6,9.0),par(),[('Na sala, estão',0),('frente a frente.',1)],((0,0,0,1),(0,0,2.5,1))))
     def mapa(errado):
         def f(L,t,d):

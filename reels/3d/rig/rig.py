@@ -9,7 +9,7 @@ ROSTO=dict( # olho (centro x, y, alto, baixo, canto de dentro, canto de fora), b
  lia=((27,121,106,134,13,42),(26,157,167),197),nina=((27,132,117.6,145.5,13,42),(24,169,179),208),dora=((28,184,169,198.6,14,43),(27,222,231.5),270))
 EIXO_X=dict(teo=.5,caio=.25,bento=.55,lia=.45,nina=.45,dora=.5) # centro do corpo na arte, em unidades do cenário
 FEM=('lia','nina','dora');XM=340;U=2.
-NEUTRA=dict(esq=(0,0,0),dir=(0,0,0),bacia=(0,0,0),tronco=0.,resp=0.,cabeca=0.,vira=0.,acena=0.,pe_e=(0,0,0),pe_d=(0,0,0),abre=.5,pisca=0.,olhar=(0,0),sob=0.,boca=0.,larga=.5,ossos=0.)
+NEUTRA=dict(esq=(0,0,0),dir=(0,0,0),bacia=(0,0,0),tronco=0.,resp=0.,cabeca=0.,vira=0.,acena=0.,perfil=0.,pe_e=(0,0,0),pe_d=(0,0,0),abre=.5,pisca=0.,olhar=(0,0),sob=0.,boca=0.,larga=.5,ossos=0.)
 def rot(a):a=np.radians(a);return np.array([[np.cos(a),-np.sin(a)],[np.sin(a),np.cos(a)]])
 def gira(c,a,t=(0,0),s=(1,1)): # transformação 2x3 em volta de c
     R=rot(a)@np.diag(s);c=np.array(c,float);return np.c_[R,c+np.array(t,float)-R@c]
@@ -63,6 +63,29 @@ def carrega(q):
     if q=='lia': # pele com pele: a sombra da emenda do ombro sai
         for b in(be,bd):b['T'][:24]=b['T'][24:25]
     _c[q]=(T,xs,S,be,bd,int(np.where(c[...,3]>128)[0].max()));return _c[q]
+_r={}
+def veste(q,cor=None,sumir=False):
+    """texturas (corpo, braço e, braço d) com a camisa de outra cor, ou sem a camisa (efeito de fundo verde)"""
+    T,xs,S,be,bd,sola=carrega(q)
+    if not cor and not sumir:return T,be['T'],bd['T']
+    k=(q,cor,sumir)
+    if k in _r:return _r[k]
+    ci=JUNTA[q][0];n=PESCOCO[q][1];h,w=T.shape[:2];a=np.maximum(T[...,3:],1);c=T[...,:3]/a*255;V,m_=c.max(-1),c.min(-1);s=(V-m_)/np.maximum(V,1);Y=np.arange(h)[:,None]/U
+    if q=='caio':M=(V<104)&(Y>n-14)&(Y<ci+36)&~((c[...,0]>c[...,2]*.97)&(Y>ci-20))
+    else:M=((s<.40)&(V>105)&(Y>n-14)&(Y<ci+30))|((Y>n+62)&(Y<ci-6)&(np.abs(np.arange(w)/U-XM)[None]<90))
+    M=(M&(T[...,3]>60)).astype(np.uint8);M=cv2.morphologyEx(M,cv2.MORPH_OPEN,np.ones((5,5)));M=cv2.morphologyEx(M,cv2.MORPH_CLOSE,np.ones((25,25)));nc,lb,st,_=cv2.connectedComponentsWithStats(M);M=(lb==1+st[1:,4].argmax()).astype(np.uint8);M=cv2.dilate(M,np.ones((5,5)));M=cv2.GaussianBlur(M.astype(np.float32),(0,0),1.2)
+    def novo(T,M):
+        T=T.astype(np.float32).copy()
+        if sumir:return T*(1-M[...,None])
+        a=T[...,3:];c=T[...,:3]/np.maximum(a,1)*255;l=c.max(-1);md=np.median(l[(M>.9)&(a[...,0]>200)]);alvo=np.array([int(cor[i:i+2],16) for i in(5,3,1)],float);x=np.clip(alvo*np.clip(l/md,.3,1.45)[...,None],0,255);T[...,:3]=T[...,:3]*(1-M[...,None])+x*a/255*M[...,None];return T
+    L=[novo(T,M)]
+    for b in(be,bd):
+        t=b['T'];pre=t[...,:3][t[...,3]<1].max(initial=0)<=1;u=np.linspace(0,b['fim'],len(t));m=np.repeat((1-SS(b['manga']-1,b['manga']+1.5,u))[:,None],t.shape[1],1).astype(np.float32)
+        if not pre:t=t.astype(np.float32).copy();t[...,:3]*=t[...,3:]/255
+        c=t[...,:3]/np.maximum(t[...,3:],1)*255;sm=(c.max(-1)-c.min(-1))/np.maximum(c.max(-1),1);pele=(sm>.45) if q!='caio' else (c.max(-1)>120);m*=1-cv2.GaussianBlur(cv2.morphologyEx((pele&(u[:,None]>b['manga']*.6)).astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3))).astype(np.float32),(0,0),1);r=novo(t,m)
+        if not pre:r[...,:3]=np.clip(r[...,:3]/np.maximum(r[...,3:],1)*255,0,255)
+        L.append(r.astype(b['T'].dtype))
+    _r[k]=tuple(L);return _r[k]
 def pinta(I,pol,cor,op=1.,f=0.):
     """preenche um polígono (coordenadas da arte) na textura do rosto; I pré-multiplicada e opaca ali"""
     m=np.zeros(I.shape[:2],np.uint8);cv2.fillPoly(m,[np.round((np.asarray(pol)+[XM,0])*U*16).astype(np.int32)],255,cv2.LINE_AA,4);m=(cv2.GaussianBlur(m,(0,0),f) if f else m).astype(np.float32)[...,None]/255*op;I[...,:3]=I[...,:3]*(1-m)+np.asarray(cor,np.float32)*m
@@ -72,7 +95,7 @@ def face(q,T,p):
     if p['vira'] or p['acena']:my=(ey+b1)/2-4;k=np.exp(-(np.abs(X)/52)**4-(np.abs(Y-my)/50)**4);dx-=p['vira']*k*(1-.25*(X/52)**2);dy-=p['acena']*k
     fx=-dx.copy();fy=-dy.copy()
     for sg in(-1,1):
-        if p['sob']:k=np.exp(-((X-sg*ex)/21)**4-((Y-(et-15))/9)**4);dy+=p['sob']*3.4*k
+        if p['sob']:k=np.exp(-((X-sg*ex)/21)**4-((Y-(et-15))/9)**4);dy+=p['sob']*3.4*k*(1 if p['sob']>-.3 else 1.25+.95*np.clip((ex-np.abs(X))/13,-1,1))
         if any(p['olhar']):r=((X-sg*(ei+eo-3)/2)/((eo-ei)/2-1))**2+((Y-(et+eb)/2-1)/((eb-et)/2))**2;k=np.clip(1-r**1.6,0,1)**.7;dx-=p['olhar'][0]*3.4*k;dy-=p['olhar'][1]*2.4*k
     ov=np.array([p['vira']*.96,p['acena']*.97]);g=0.
     if boca>.04:
@@ -92,17 +115,21 @@ def face(q,T,p):
             for k in range(n):a0,a1=k/n,(k+1)/n;pinta(I,np.r_[np.c_[x,top+(lid-top)*a0],np.c_[x,lid][::-1]]+ov,c1*(1-a1*.6)+c2*a1*.6,1,1.4)
             e=(1.9 if q in FEM else 1.3)*np.clip(ar,.3,1);v=np.abs(u)<.97;pinta(I,np.r_[np.c_[x,lid-e*.6][v],np.c_[x,lid+e*.6][v][::-1]]+ov,(24,28,46))
     R=T.copy();k=np.clip(((qx+30)-Y)/8,0,1)[...,None];R[:y1]=I.clip(0,255)*k+T[:y1]*(1-k);return R
+def perfil(q,T,f):
+    """vira a cabeça inteira para o lado f (-1..1): o rosto desliza, o lado de lá encurta e a orelha de cá aparece"""
+    if abs(f)<.01:return T
+    qx=ROSTO[q][2];y1=min(T.shape[0],int((qx+70)*U));I=T[:y1];Y,X=np.mgrid[:y1,:I.shape[1]].astype(np.float32);X=X/U-XM;Y=Y/U;s=np.sign(f);a=np.array([-150,-112,-82,-52,0,52,82,112,150.]);b=a+abs(f)*np.array([0,5,11,13,21,-1,-13,-9,0]);src=np.interp((X*s).ravel(),b,a).reshape(X.shape)*s;k=1-SS(qx-14,qx+42,Y);R=T.copy();R[:y1]=cv2.remap(I,((X+(src-X)*k+XM)*U).astype(np.float32),(Y*U).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT);return R
 def chao(q,E,H):return (H-14)*E
-def boneco(q,p={},E=2.,W=1360,H=1130,tam=None,orig=None):
+def boneco(q,p={},E=2.,W=1360,H=1130,tam=None,orig=None,roupa=None,sumir=False):
     """desenha o personagem na pose p (ver NEUTRA); BGRA pré-multiplicado. As solas ficam em H-14 na pose neutra.
-    Com tam (pixels) e orig (pixel do eixo na sola), devolve as camadas separadas: corpo, braço esquerdo, braço direito; e onde ficam os ombros"""
-    p={**NEUTRA,**p};T,xs,S,be,bd,sola=carrega(q);M,J=ossos_de(q,p);o=np.array([W/2,H-14-sola],float) if orig is None else np.array([orig[0]/E,orig[1]/E-sola]);camadas=tam is not None;tam=tam or (int(W*E),int(H*E));T=face(q,T,p);D=np.zeros((tam[1],tam[0],4),np.float32);tela=lambda v:(np.asarray(v)+o)*E
+    Com tam (pixels) e orig (pixel do eixo na sola), devolve as camadas separadas: corpo, braço esquerdo, braço direito; onde ficam os ombros; e a ponta do nariz"""
+    p={**NEUTRA,**p};T,xs,S,be,bd,sola=carrega(q);T,te,td=veste(q,roupa,sumir);be,bd=[b if t is b['T'] else dict({k:v for k,v in b.items() if k!='Tg'},T=t) for b,t in((be,te),(bd,td))];M,J=ossos_de(q,p);o=np.array([W/2,H-14-sola],float) if orig is None else np.array([orig[0]/E,orig[1]/E-sola]);camadas=tam is not None;tam=tam or (int(W*E),int(H*E));T=perfil(q,face(q,T,p),p['perfil']);D=np.zeros((tam[1],tam[0],4),np.float32);tela=lambda v:(np.asarray(v)+o)*E
     for l,(V,F,w) in zip('ed',S):
         V1=sum(w[k][:,None]*ap(M[k if k in M else k+l],V) for k in w);R=triang(T,(V+[XM,0])*U+(U-1)/2,tela(V1),F,tam);D=R+D*(1-R[...,3:]/255)
     L=[];cm=[D]
     for l,b,a in(('e',be,p['esq']),('d',bd,p['dir'])):
         P,Q=linha(xs,l,b,a,E,.15 if q=='caio' else .5);P,Q=[ap(M['t'],v-[CX,0]) for v in(P,Q)];D=np.zeros_like(D) if camadas else D;malha(D,mao(b,a),tela(P),tela(Q));cm.append(D);u=np.linspace(0,b['fim'],110);L.append([((P+Q)/2)[i] for i in [int(np.searchsorted(u,v)) for v in(b['manga']*.25,b['cotovelo'],b['punho'])]+[107]])
-    if camadas:return cm,[tela(a[0]) for a in L]
+    if camadas:return cm,[tela(a[0]) for a in L],tela(ap(M['c'],(p['vira'],ROSTO[q][0][1]*.42+ROSTO[q][1][2]*.58+p['acena'])))
     if p['ossos']:
         G=D.copy();cor=(0,176,255,255);pt=lambda v:tuple(np.round(tela(v)).astype(int).tolist());j=J;cad=[[j['bacia'],j['peito'],j['pescoco'],j['testa']]]+[[j['bacia']]+j['perna_'+l] for l in 'ed']+[[j['pescoco']]+a for a in L]
         for c in cad:

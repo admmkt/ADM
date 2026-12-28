@@ -16,7 +16,7 @@ def corredor(t0,t1,tit,tempo,tomada='a',q='caio',W=6.6,cz=7.7,vel=2.6,col=(1.35,
         if nc=='parede':return dict(x=-((u*vel)%2.)+1.)
         if nc=='letreiro':return dict(x=min(14,max(-14,-(u-let)*vel)),z=zlet)
         x=min((-(u-c)*vel*4.4 for c in col),key=abs);return dict(x=max(-13,min(13,x)),borrao=24)
-    a=A(q,-.2,0,-5,fala=False,fn=lambda a,h,t,p:passo_(a,h,tempo(t)*(1. if vel<4 else 1.55),p,k=1. if vel<4 else 2.1),**(ak or {}));return P(t0,t1,'corredor',C(0,cz,W),[a],tit,((0,0,0,1),(0,0,0,1)),tomada=tomada,camadas={'parede':(12.5,.8),'letreiro':(12,.8),'coluna':(-9,0)},anima=an,semfeixe=True,foco=(0,0,0),**k)
+    a=A(q,-.2,0,-5,fala=False,perfil=.55,anda=lambda t:tempo(t)*(1. if vel<4 else 1.55),passo=1. if vel<4 else 2.1,fn=lambda a,h,t,p:passo_(a,h,tempo(t)*(1. if vel<4 else 1.55),p,k=1. if vel<4 else 2.1),**(ak or {}));return P(t0,t1,'corredor',C(0,cz,W),[a],tit,((0,0,0,1),(0,0,0,1)),tomada=tomada,camadas={'parede':(12.5,.8),'letreiro':(12,.8),'coluna':(-9,0)},anima=an,semfeixe=True,foco=(0,0,0),**k)
 def escondido(T,m):
     AZ=dict(roupa='#3f74b8',rig='frio');CT=3.5
     def dupla_(t0,t1,tit,tempo,**k):
