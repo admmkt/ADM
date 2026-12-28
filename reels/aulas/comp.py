@@ -33,7 +33,20 @@ def quadro_entre(i,j,kf):
     ks=tomados(i,j);import bisect;n=bisect.bisect_right(ks,kf);a=ks[max(0,n-1)];b=ks[min(len(ks)-1,n)]
     if a==b:return quadro_ator(i,j,a)
     u=(kf-a)/(b-a);u=0 if u<.12 else 1 if u>.88 else u
-    return quadro_ator(i,j,a) if u==0 else quadro_ator(i,j,b) if u==1 else quadro_ator(i,j,a)*(1-u)+quadro_ator(i,j,b)*u
+    if u in(0,1):return quadro_ator(i,j,b if u else a)
+    A_,B_=quadro_ator(i,j,a),quadro_ator(i,j,b);fl=fluxo(i,j,a,b)
+    if fl is None:return A_*(1-u)+B_*u
+    return anda(A_,fl[0],u)*(1-u)+anda(B_,fl[1],1-u)*u
+@functools.lru_cache(8)
+def fluxo(i,j,a,b):
+    """movimento do ator entre dois quadros desenhados: sem isto, quem corre aparece duplicado"""
+    g=[]
+    for k in(a,b):x=quadro_ator(i,j,k);x=x[...,:3].mean(-1)+(255-x[...,3])*.5;g.append(np.clip(cv2.resize(x,None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA),0,255).astype(np.uint8))
+    d=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM);r=[d.calc(g[0],g[1],None),d.calc(g[1],g[0],None)];h,w=quadro_ator(i,j,a).shape[:2]
+    if np.percentile(np.hypot(*np.moveaxis(r[0],-1,0)),90)<1.:return None
+    return [cv2.resize(cv2.GaussianBlur(f,(0,0),4),(w,h))*2 for f in r]
+def anda(x,f,u):
+    h,w=x.shape[:2];Y,X=np.mgrid[0:h,0:w].astype(np.float32);return cv2.remap(x,X-f[...,0]*u,Y-f[...,1]*u,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT)
 @functools.lru_cache(16)
 def quadro_ator(i,j,k):
     f=f'{dq}/a{i:02d}-{j}-{k:05d}.png'

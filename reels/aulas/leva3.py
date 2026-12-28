@@ -58,7 +58,7 @@ E.marca=marca_
 def ritmo(T,m):
     CT={0:[1.3,2.1,2.6,2.96,3.32,3.68],2:[1,2,3],3:[.36*i for i in range(1,10)],6:[2.7,3.06,3.42,3.78,4.14]};L=[]
     def b(nome,q,W,cz,**k):x=corredor(0,4.6,None,lambda t:t+.3,q=q,W=W,cz=cz,vel=7.,col=k.pop('col',(-9,)),let=k.pop('let',2.),**k);x.update(banco=True,nome=nome);return x
-    bs=[b('medio','teo',6.4,7.8,ak=dict(sob=.7,olha=0,folego=.34)),b('rosto','teo',3.5,8.5,ak=dict(sob=1.,olha=-7,folego=.42)),b('vilao','bento',6.6,7.8,tomada='b',ak=dict(sob=-.9)),b('olhos','bento',3.4,8.6,tomada='b',ak=dict(sob=-1.)),b('geral','teo',9.6,7.6,ak=dict(sob=.6,folego=.34),col=(1.2,3.2))]
+    bs=[b('medio','teo',6.4,7.8,ak=dict(sob=.7,olha=0,folego=.34)),b('rosto','teo',3.5,8.5,largo=1.7,ak=dict(sob=1.,olha=-7,folego=.42)),b('vilao','bento',6.6,7.8,tomada='b',ak=dict(sob=-.9)),b('olhos','bento',3.4,8.6,largo=1.7,tomada='b',ak=dict(sob=-1.)),b('geral','teo',9.6,7.6,ak=dict(sob=.6,folego=.34),col=(1.2,3.2))]
     SEQ=['medio','vilao','rosto','olhos','geral','vilao','rosto','medio','olhos','rosto','vilao']
     def tela(cs,t0):
         def f(K,p,t):
