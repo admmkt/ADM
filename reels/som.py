@@ -19,16 +19,17 @@ def typing(a,k):
     for i in range(k): add(X,a+i/34,click()[:1800],.07,rng.uniform(-.3,.3))
 s=[c[0] for c in T0]
 CH=[(45,52,57,60),(41,48,57,60),(45,52,57,64),(43,50,59,62),(41,48,57,64),(43,50,59,62),(45,52,60,64),(45,52,59,64)]
+CH=(CH*3)[:len(s)]
 if reel=='cor-e-historia': CH=[(45,52,57,60),(48,55,60,64),(44,50,53,59),(45,52,59,66),(45,52,57,60),(44,50,53,59),(43,50,58,62),(45,52,59,64)]
 for i,(a,d,_,_) in enumerate(T0): add(M,a,pad(CH[i],d+.5),.11,-.15); add(M,a+.01,pad([m+12 for m in CH[i][1:]],d+.5),.03,.3)
 b=0; ARP=[0,2,1,3,2,1,3,2]
-while b*.25<s[7]:
-    t=b*.25; i=max(j for j in range(8) if s[j]<=t+1e-6)
+while b*.25<s[-1]:
+    t=b*.25; i=max(j for j in range(len(s)) if s[j]<=t+1e-6)
     if b%2==0: u=T(.22); add(M,t,np.sin(2*np.pi*55*u)*np.exp(-u*16),.2 if b%8==0 else .1)
     add(M,t,bell(n(CH[i][ARP[b%8]]+12),.5,9),.045,.4*np.sin(b)); b+=1
 for a in s[1:]: add(X,a,click(),.5)
-for i,m in enumerate((57,64,71,76)): add(X,s[7]+.5+i*.09,bell(n(m),3,1.3),.10,-.3+i*.2)
-typing(s[7]+1.1,26)
+for i,m in enumerate((57,64,71,76)): add(X,s[-1]+.5+i*.09,bell(n(m),3,1.3),.10,-.3+i*.2)
+typing(s[-1]+1.1,26)
 if reel=='dolly-zoom':
     add(X,.25,glide(45,64,2.7),.11); add(X,2.98,thump(),.7); add(X,s[1]+.3,glide(64,45,2.7),.07)
     add(X,s[2]+.7,swoosh(2),.5); add(X,s[3]+.6,swoosh(1.9),.5); add(X,s[4]+.35,glide(45,62,1.75),.10); add(X,s[4]+2.3,glide(62,45,1.5),.08)
@@ -137,6 +138,19 @@ elif reel=='selfie-engana':
     for k in(.1,.7): add(X,T0[4][2]+T0[4][3]*k,click(),.8); add(X,T0[4][2]+T0[4][3]*k,swoosh(.3),.4)
     add(X,s[5]+1.2,click(),1.2); add(X,s[5]+1.28,click(),.9)
     q=T0[6][2]+T0[6][3]*.38; add(X,q,step(),.9); add(X,q+.5,step(),.9); add(X,T0[6][2]+T0[6][3]*.8,glide(57,69,.6),.09)
+elif reel=='doze-camadas':
+    def motor(t0,d,g=1): t=T(d); add(X,t0,(np.sin(2*np.pi*52*t+.6*np.sin(2*np.pi*3*t))+.6*np.sin(2*np.pi*78*t)+.35*np.sin(2*np.pi*156*t+np.sin(2*np.pi*9*t))+lp(rng.normal(size=len(t)),40))*np.minimum(1,t*3)*np.clip((d-t)/.5,0,1),.055*g)
+    motor(.05,s[13]-.1); motor(s[13],s[14]-s[13]+.5,.8)
+    esc=[57,60,62,64,67,69,72,74,76,79,81,84]
+    for i in range(1,13): add(X,s[i]+.12,click(),.9); add(X,s[i]+.1,swoosh(.5),.45); add(X,s[i]+.35,bell(n(esc[i-1]),1.6,3),.09)
+    add(X,s[4]+.35,thump(),.8); add(X,s[5]+.1,glide(45,57,1.4),.08); add(X,s[6]+.35,thump(),.5)
+    for i in range(6): add(X,s[6]+.3+i*.09,click(),.35,rng.uniform(-.5,.5))
+    def chuva(t0,d,g): # ruído filtrado + pingos
+        t=T(d); w=rng.normal(size=len(t)); w=w-lp(w,9); add(X,t0,w*np.minimum(1,t/.6)*np.clip((d-t)/.4,0,1),.035*g)
+        for q in rng.uniform(0,d-.3,int(d*26)): add(X,t0+q,click()[:900],.10*g*rng.uniform(.3,1),rng.uniform(-.7,.7))
+    chuva(s[8]+.1,s[13]-s[8],1); chuva(s[13]+.4,s[14]-s[13]+1.5,.8)
+    add(X,s[10]+.1,glide(40,52,2),.07); add(X,s[11]+.2,bell(n(88),3,1.2),.07); add(X,s[12]+.1,glide(45,69,1.2),.10); add(X,s[12]+1.2,thump(),1)
+    add(X,s[13]+.1,swoosh(.8),.6); add(X,s[13]+1,swoosh(1),.5); add(X,s[13]+2.1,swoosh(1.3),.7)
 else:
     for c in(1.07,2.14): add(X,c,click(),.6)
     add(X,s[1]+1.1,bell(n(58)),.10); add(X,s[1]+1.1,bell(n(59)),.10); add(X,s[3]+1.1,glide(57,69,.9),.07); add(X,s[3]+1.6,bell(n(76)),.1)

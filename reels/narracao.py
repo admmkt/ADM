@@ -130,7 +130,23 @@ R={
  ("De perto, o nariz está bem mais próximo da câmera do que a orelha.",4.4),
  ("Por isso a selfie engana. Seu nariz não é daquele tamanho.",4.4),
  ("Pra um retrato melhor: dá dois passos pra trás, e usa o zoom.",4.6),
- ("Tira as duas fotos, e compara.",4.2)]}
+ ("Tira as duas fotos, e compara.",4.2)],
+'doze-camadas':[
+ ("Este carro é só código. Faltam doze coisas para parecer cinema.",4),
+ ("Material físico. O plástico vira cromo e couro.",3),
+ ("Mapa de normais. O asfalto ganha textura.",3),
+ ("Mapa alfa. O quadrado vira folha.",3),
+ ("Sombras. O carro encosta no chão.",3),
+ ("Luz da imagem. O céu ilumina a cena.",3),
+ ("Material emissivo: a cidade acende.",3),
+ ("Reflexo planar. O chão molhado vira espelho.",3),
+ ("Partículas: começa a chover.",3),
+ ("Camada de verniz. A pintura ganha brilho.",3),
+ ("Luz volumétrica. O farol aparece no ar.",3),
+ ("Brilho HDR. A luz vaza, como numa lente.",3),
+ ("Desfoque de movimento. Agora parece cinema.",3.6),
+ ("Antes, e depois. Qual mudou mais?",4),
+ ("Me conta nos comentários.",3.6)]}
 if len(sys.argv)>4: R={k:R[k] for k in sys.argv[4:]}  # opcional: só estes reels
 FIX={'mˈatʃ kˈutʃ':'mˈɛtʃ kˈɐt','kˈutʃ':'kˈɐt','kˈɐ̃ny':'kˈeɪn','dˈoli':'dˈɔli','zˈʊm':'zˈu\u0303ŋ'}
 k=Kokoro(D+'/kokoro-v1.0.onnx',D+'/voices-v1.0.bin')
