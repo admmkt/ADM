@@ -102,7 +102,7 @@ def angulo(T,m):
        s(T[1],T[2],baixo,[('Câmera baixa:',0),('gigante.',1)],sob=-.6),s(T[2],T[3],alto,[('Câmera alta:',0),('indefeso.',1)],sob=.8),
        s(T[3],T[4],C(0,7.6,6.6),[('Na altura dos olhos:',0),('iguais.',1)]),
        dupla(T[4],T[5],'direcao','bento','caio',[('Mesma pose.',0),('Outra câmera.',1)])]
-    L.append(professor(T[5],T[6],'direcao','caio',[('No diálogo,',0),('mostra quem manda.',1)],tv(lado(('baixo','alto'),('de baixo: manda','de cima: obedece')))))
+    L.append(professor(T[5],T[6],'direcao','caio',[('No diálogo,',0),('mostra quem manda.',1)],tv(lado(('baixo','alto'),('de baixo: manda','de cima: obedece'),yl=22))))
     L.append(P(T[6],T[7],'direcao',dict(baixo,W=7.6),[A('caio',0,0,0)],[('Cidadão Kane',0),('filmou assim.',1)],((0,0,0,1),(0,0,1.5,1)),props='limpo',ov=[('mono','> 1941')]))
     L.append(fecho(T[7],T[8],'direcao',['caio','bento'],[('Antes de gravar:',0),('quem manda?',1)],'comenta: gigante ou indefeso?'))
     b=s(0,3,dict(baixo,W=6.6),None,sob=-.6);b.update(banco=True,nome='baixo');L.append(b);b=s(0,3,dict(alto,W=8.2),None,q='teo',sob=.8);b.update(banco=True,nome='alto');L.append(b);return L
