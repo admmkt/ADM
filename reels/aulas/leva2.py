@@ -182,7 +182,7 @@ def match(T,m):
         def f(K,t,p):
             i=sum(t-p['t0']>=c for c in cs);return fs[min(i,len(fs)-1)](K,t,p)
         return f
-    L.append(professor(T[1],T[2],'ilha','nina',[('A forma continua.',0),('A história pula.',1)],tv(troca(['osso','nave','prato','lua'],[.95,1.9,2.85]))))
+    L.append(professor(T[1],T[2],'ilha','nina',[('A forma continua.',0),('A história pula.',1)],tv(troca(['osso','nave','prato','lua'],[.95,1.9,2.85]),brilho=.85)))
     a,d=m['cenas'][2][2]-T[2],m['cenas'][2][3]
     def guia(K,t,p):
         u=t-p['t0'];I=troca(['osso','nave'],[2.4])(K,t,p).copy();h,w=I.shape[:2]
@@ -191,16 +191,16 @@ def match(T,m):
             if k<=0:continue
             A_=tuple(float(v) for v in AMB)
             if i==0:cv2.line(I,(w//2-60,h//2),(w//2+60,h//2),A_,5,cv2.LINE_AA);cv2.line(I,(w//2,h//2-60),(w//2,h//2+60),A_,5,cv2.LINE_AA)
-            if i==1:cv2.circle(I,(w//2,h//2),int(330*k),A_,5,cv2.LINE_AA)
-            if i==2:an=math.radians(-90+32);cv2.line(I,(int(w/2-330*math.cos(an)),int(h/2-330*math.sin(an))),(int(w/2+330*math.cos(an)),int(h/2+330*math.sin(an))),A_,5,cv2.LINE_AA)
+            if i==1:cv2.circle(I,(w//2,h//2),int(275*k),A_,5,cv2.LINE_AA)
+            if i==2:an=math.radians(-90+32);cv2.line(I,(int(w/2-275*math.cos(an)),int(h/2-275*math.sin(an))),(int(w/2+275*math.cos(an)),int(h/2+275*math.sin(an))),A_,5,cv2.LINE_AA)
             cola(I,caixa(176,54,s,True),14,14+i*62,k)
         return I
-    L.append(professor(T[2],T[3],'ilha','nina',[('O segredo:',0),('tudo no mesmo lugar.',1)],tv(guia)))
-    c=m['cenas'][3][2]+.86*m['cenas'][3][3];ti=[('O prato',0),('vira a lua.',1)];L+=[obj(T[3],c,'prato',ti,lambda t:0,esc=lambda t:.94+.02*(t-T[3])),obj(c,T[4],'lua',ti,lambda t:0,esc=lambda t:1.+.02*(t-c))]
-    c=m['cenas'][4][2]+.5*m['cenas'][4][3];ti=[('O ralo vira',0),('um olho.',1)];L+=[obj(T[4],c,'ralo',ti,lambda t:10*(t-T[4])),obj(c,T[5],'olho',ti,lambda t:14-3.5*(t-T[4]) if t<T[4]+4 else 0,ov=[('mono','> Psicose (1960)')])]
-    L.append(professor(T[5],T[6],'ilha','nina',[('Se não encaixa,',0),('parece erro.',1)],tv(troca(['prato','claquete','prato'],[.9,2.7]))))
+    L.append(professor(T[2],T[3],'ilha','nina',[('O segredo:',0),('tudo no mesmo lugar.',1)],tv(guia,brilho=.85)))
+    c=m['cenas'][3][2]+.86*m['cenas'][3][3];ti=[('O prato',0),('vira a lua.',1)];L+=[obj(T[3],c,'prato',ti,lambda t:0,esc=lambda t:.94+.02*(t-T[3])),obj(c,T[4],'lua',ti,lambda t:0,esc=lambda t:1.185+.02*(t-c))]
+    c=m['cenas'][4][2]+.5*m['cenas'][4][3];ti=[('O ralo vira',0),('um olho.',1)];L+=[obj(T[4],c,'ralo',ti,lambda t:10*(t-T[4])),obj(c,T[5],'olho',ti,lambda t:14-3.5*(t-T[4]) if t<T[4]+4 else 0,esc=1.25,ov=[('mono','> Psicose (1960)')])]
+    L.append(professor(T[5],T[6],'ilha','nina',[('Se não encaixa,',0),('parece erro.',1)],tv(troca(['prato','claquete','prato'],[.9,2.7]),brilho=.85)))
     c=T[6]+1.7;r1=lambda t:-150+118*E_((t-T[6]-.1)/1.6) if t<c else -32-14*(t-c);ti=[('Um corte.',0),('Milhões de anos.',1)];L+=[obj(T[6],c,'osso',ti,r1,ov=[('mono','> 2001: Uma Odisseia no Espaço (1968)')]),obj(c,T[7],'nave',ti,r1,ov=[('mono','> 2001: Uma Odisseia no Espaço (1968)')])]
     L.append(fecho(T[7],T[8],'ilha',['nina','teo'],[('Procura duas',0),('formas iguais.',1)],'qual par você usaria?'))
-    for o,r in(('osso',-32),('nave',-32),('prato',0),('lua',0)):L.append(dict(obj(0,4,o,None,lambda t,r=r:r),banco=True,nome=o))
-    L.append(dict(obj(0,4,'claquete',None,lambda t:0),banco=True,nome='claquete'));return L
+    for o,r in(('osso',-32),('nave',-32),('prato',0),('lua',0)):L.append(dict(obj(0,4,o,None,lambda t,r=r:r,esc=.8 if r else .88 if o=='prato' else .87,brilho=.2),banco=True,nome=o))
+    L.append(dict(obj(0,4,'claquete',None,lambda t:0,brilho=.2),banco=True,nome='claquete'));return L
 F['match-cut']=match
