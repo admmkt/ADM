@@ -41,7 +41,7 @@ def escondido(T,m):
             k=min(1,max(0,(t-a-d*f)/.2))
             if k>0:[cv2.circle(I,(int(x),int(y)),int(r*(1.4-.4*k)),tuple(float(v) for v in AMB),6,cv2.LINE_AA) for x,y in((x1,y1),(x2,y2))]
         return I
-    L.append(professor(T[4],T[5],'ilha','nina',[('Mudaram',0),('três coisas.',1)],tv(compara,y=490),cz=10.0))
+    L.append(professor(T[4],T[5],'ilha','nina',[('Mudaram',0),('três coisas.',1)],tv(compara,y=490)))
     def passos(Lz,t,d):
         for i,(n,s) in enumerate((('1','cobre a lente'),('2','corta nesse quadro'),('3','retoma o movimento'))):
             k=E_((t-.4-1.05*i)/.3);y=70+i*142

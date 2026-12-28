@@ -147,7 +147,7 @@ def x_roda(p):
     marca('faixa',k)
 from cenarios_dados import CARRO
 def x_carro(p):
-    mundo(1.);ceu('#ffcf94','#4d6ba0','#ee9f72');sol(5.,(.5,.75,-.5));area((-8,-14,16),(0,0,3),3200,5,'#fff0dc');cx((0,20,-.1),(300,70,.2),relevo('#33322f',.6,.5,.8,verniz=.4));k=_n();morro(46,8.5,2.2,'#7f7c8c',5,l=150);marca('colina',k);k=_n()
+    mundo(1.);ceu('#ffcf94','#4d6ba0','#ee9f72');sol(5.,(.5,.75,-.5));area((-8,-14,16),(0,0,3),3200,5,'#fff0dc');cx((0,0,-.1),(300,110,.2),relevo('#33322f',.6,.5,.8,verniz=.4));k=_n();morro(46,8.5,2.2,'#7f7c8c',5,l=150);marca('colina',k);k=_n()
     for i in range(-7,8):arvore(i*4.2,9,5.6,'#6d7f35',41)
     marca('arvore',k);k=_n();pf=[(-5.,1.0),(-5.15,2.1),(-4.7,2.75),(-2.6,3.0),(-1.4,4.35),(1.5,4.45),(3.1,3.15),(4.9,2.85),(5.25,2.2),(5.2,1.0),(4.35,1.0)]
     for cx_,s in((3.0,1),(-3.05,1)):

@@ -6,7 +6,7 @@ from efeitos import tv,lousa,de_banco,AMB,PAPEL,APAG
 import numpy as np
 E_=lambda x:(lambda x:x*x*(3-2*x))(min(1,max(0,x)))
 M0=((0,0,0,1),(0,0,2.5,1))
-def professor(t0,t1,set,q,tit,fundo=None,x=0,cz=9.6,W=7.4,outros=(),**k):
+def professor(t0,t1,set,q,tit,fundo=None,x=0,cz=10.25,W=7.4,outros=(),**k):
     """professor em meio corpo diante do telão"""
     return P(t0,t1,set,C(0,cz,W),[A(q,x,0,0,olha=0)]+list(outros),tit,k.pop('mov',M0),fundo=fundo,props='limpo' if fundo else None,**k)
 def dupla(t0,t1,set,a,b,tit,W=8.6,cz=7.6,**k):
