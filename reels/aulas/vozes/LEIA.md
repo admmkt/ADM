@@ -1,7 +1,9 @@
-# Uma voz para cada personagem (proposta, aguardando aprovação)
+# Uma voz para cada personagem (aprovadas em 28/12/2026)
 
-1. `1-inventa.py`: Qwen3-TTS VoiceDesign (Apache 2.0) cria um timbre a partir da descrição. O sotaque sai europeu, por isso só o timbre é usado.
-2. `2-fala-brasileira.py`: Kokoro (Apache 2.0) fala o texto com fonemas do português do Brasil, misturando duas vozes por personagem.
-3. `3-timbre.py`: Chatterbox VC (MIT) põe o timbre do personagem sobre a fala brasileira.
+- `falas.py`: grava as falas dos roteiros com o VoxCPM2 (Apache 2.0), usando as amostras aprovadas como referência.
+- `amostras.py`: texto das amostras aprovadas.
+- `../voz.py`: junta as falas de cada reel e calcula o movimento da boca.
 
-Todas as vozes são sintéticas; nenhuma copia uma pessoa. Modelos e áudios ficam fora do repositório. O passo 2 lê as falas do `cria.py` (passo 1).
+Referências das amostras: vozes brasileiras abertas do Piper (Faber, Jeff e Cadu, CC0; Helena, MIT) e do Kokoro (pf_dora, Apache 2.0). Modelos e áudios ficam fora do repositório.
+
+Os arquivos `1-`, `2-` e `3-` são a primeira tentativa, rejeitada: a mistura com vozes inglesas deixou sotaque. Não usar.
