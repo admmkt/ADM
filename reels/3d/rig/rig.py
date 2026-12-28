@@ -7,6 +7,7 @@ JUNTA=dict( # cintura, virilha, quadril, joelho, tornozelo
 ROSTO=dict( # olho (centro x, y, alto, baixo, canto de dentro, canto de fora), boca (meia largura, y do canto, y do meio), queixo
  teo=((25.5,120,108,133,12,38),(27,158.5,169),201),caio=((25.5,121,109.5,134,12,39),(28,161,172),208),bento=((24,126,113.5,136,12,37),(27,160,171),232),
  lia=((27,121,106,134,13,42),(26,157,167),197),nina=((27,132,117.6,145.5,13,42),(24,169,179),208),dora=((28,184,169,198.6,14,43),(27,222,231.5),270))
+EIXO_X=dict(teo=.5,caio=.25,bento=.55,lia=.45,nina=.45,dora=.5) # centro do corpo na arte, em unidades do cenário
 FEM=('lia','nina','dora');XM=340;U=2.
 NEUTRA=dict(esq=(0,0,0),dir=(0,0,0),bacia=(0,0,0),tronco=0.,resp=0.,cabeca=0.,vira=0.,acena=0.,pe_e=(0,0,0),pe_d=(0,0,0),abre=.5,pisca=0.,olhar=(0,0),sob=0.,boca=0.,larga=.5,ossos=0.)
 def rot(a):a=np.radians(a);return np.array([[np.cos(a),-np.sin(a)],[np.sin(a),np.cos(a)]])
@@ -85,14 +86,16 @@ def face(q,T,p):
             e=(1.9 if q in FEM else 1.3)*np.clip(ar,.3,1);v=np.abs(u)<.97;pinta(I,np.r_[np.c_[x,lid-e*.6][v],np.c_[x,lid+e*.6][v][::-1]]+ov,(24,28,46))
     R=T.copy();k=np.clip(((qx+30)-Y)/8,0,1)[...,None];R[:y1]=I.clip(0,255)*k+T[:y1]*(1-k);return R
 def chao(q,E,H):return (H-14)*E
-def boneco(q,p={},E=2.,W=1360,H=1130):
-    """desenha o personagem na pose p (ver NEUTRA); BGRA pré-multiplicado. As solas ficam em H-14 na pose neutra"""
-    p={**NEUTRA,**p};T,xs,S,be,bd,sola=carrega(q);M,J=ossos_de(q,p);o=np.array([W/2,H-14-sola],float);tam=(int(W*E),int(H*E));T=face(q,T,p);D=np.zeros((tam[1],tam[0],4),np.float32);tela=lambda v:(np.asarray(v)+o)*E
+def boneco(q,p={},E=2.,W=1360,H=1130,tam=None,orig=None):
+    """desenha o personagem na pose p (ver NEUTRA); BGRA pré-multiplicado. As solas ficam em H-14 na pose neutra.
+    Com tam (pixels) e orig (pixel do eixo na sola), devolve as camadas separadas: corpo, braço esquerdo, braço direito; e onde ficam os ombros"""
+    p={**NEUTRA,**p};T,xs,S,be,bd,sola=carrega(q);M,J=ossos_de(q,p);o=np.array([W/2,H-14-sola],float) if orig is None else np.array([orig[0]/E,orig[1]/E-sola]);camadas=tam is not None;tam=tam or (int(W*E),int(H*E));T=face(q,T,p);D=np.zeros((tam[1],tam[0],4),np.float32);tela=lambda v:(np.asarray(v)+o)*E
     for l,(V,F,w) in zip('ed',S):
         V1=sum(w[k][:,None]*ap(M[k if k in M else k+l],V) for k in w);R=triang(T,(V+[XM,0])*U+(U-1)/2,tela(V1),F,tam);D=R+D*(1-R[...,3:]/255)
-    L=[]
+    L=[];cm=[D]
     for l,b,a in(('e',be,p['esq']),('d',bd,p['dir'])):
-        P,Q=linha(xs,l,b,a,E,.15 if q=='caio' else .5);P,Q=[ap(M['t'],v-[CX,0]) for v in(P,Q)];malha(D,b['T'],tela(P),tela(Q));u=np.linspace(0,b['fim'],110);L.append([((P+Q)/2)[i] for i in [int(np.searchsorted(u,v)) for v in(b['manga']*.25,b['cotovelo'],b['punho'])]+[107]])
+        P,Q=linha(xs,l,b,a,E,.15 if q=='caio' else .5);P,Q=[ap(M['t'],v-[CX,0]) for v in(P,Q)];D=np.zeros_like(D) if camadas else D;malha(D,b['T'],tela(P),tela(Q));cm.append(D);u=np.linspace(0,b['fim'],110);L.append([((P+Q)/2)[i] for i in [int(np.searchsorted(u,v)) for v in(b['manga']*.25,b['cotovelo'],b['punho'])]+[107]])
+    if camadas:return cm,[tela(a[0]) for a in L]
     if p['ossos']:
         G=D.copy();cor=(0,176,255,255);pt=lambda v:tuple(np.round(tela(v)).astype(int).tolist());j=J;cad=[[j['bacia'],j['peito'],j['pescoco'],j['testa']]]+[[j['bacia']]+j['perna_'+l] for l in 'ed']+[[j['pescoco']]+a for a in L]
         for c in cad:

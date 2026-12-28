@@ -61,17 +61,17 @@ E.distancia=distancia
 # ---------- foco
 def foco(T,m):
     seq=lambda a,b,t0,d=.8:lambda t,p:(lambda u:tuple((np.array(x,dtype=object) if 0 else ([i*(1-u)+j*u for i,j in zip(x,y)] if isinstance(x,list) else x*(1-u)+y*u)) for x,y in zip(a,b)))(E_((t-t0)/d))
-    at=lambda f=True:[A('teo',-1.35,-3,4,fala=f),A('nina',2.7,8.,-6,olha=-4,fala=f)]
+    at=lambda gt=None,gc=None:[A('teo',-1.35,-3,4,gestos=gt),A('nina',2.7,8.,-6,olha=-4,gestos=gc)];G=lambda t0,*g:[(t0+x[0],x[1],x[2],x[3] if len(x)>3 else {}) for x in g]
     FR=(9.,5.,[.3,8.5]);TR=(3.,2.,[8.5,.2]);c=C(0,7.9,6.9)
-    L=[P(T[0],T[1],'camera',c,at(),[('Você olhou',0),('pra onde eu mandei.',1)],((0,0,0,1),(0,0,1.5,1)),foco=FR),
-       P(T[1],T[2],'camera',c,at(),[('Ela estava ali',0),('o tempo todo.',1)],((0,0,1.5,1),(.2,0,3,1)),foco=seq(FR,TR,T[1]+.55),ov=[('mira',[(T[1]+1.4,790,860)])])]
+    L=[P(T[0],T[1],'camera',c,at(G(T[0],(0,'explica','solto'),(.85,'aberta','aberta',dict(sob=.5)),(2.05,'cintura','solto',dict(sob=.3,tomba=3))),G(T[0],(0,'cintura','solto'),(1.5,'acena','cintura',dict(sob=.6)),(3.,'cintura','solto'))),[('Você olhou',0),('pra onde eu mandei.',1)],((0,0,0,1),(0,0,1.5,1)),foco=FR),
+       P(T[1],T[2],'camera',c,at(G(T[1],(0,'solto','solto'),(.2,'explica','solto'),(.95,'cintura','baixo',dict(olha=8,sob=.4)),(2.0,'cintura','solto',dict(olha=8,tomba=3)),(3.3,'solto','solto',dict(olha=2))),G(T[1],(0,'cintura','solto'),(.9,'acena','cintura',dict(olha=0,sob=.7,boca=.35,tomba=-4)),(2.7,'cintura','cintura',dict(olha=0,sob=.3)))),[('Ela estava ali',0),('o tempo todo.',1)],((0,0,1.5,1),(.2,0,3,1)),foco=seq(FR,TR,T[1]+.55),ov=[('mira',[(T[1]+1.4,790,860)])])]
     def esq(L,t,d):
         y=265;L.cam(70,y,0,PAPEL,1.3);u=.5-.5*math.cos(max(0,t-.6)*1.7);xf=250+520*u;L.pol([(110,y-12),(110,y+12),(900,y+190),(900,y-190)],(34,27,16));L.ret(xf-34,60,68,410,(92,64,8),4);L.lin([(xf,60),(xf,470)],AMB,6)
         for x,n in((250,'perto'),(510,'meio'),(770,'longe')):
             k=min(1,abs(x-xf)/130);r=44+26*k;c=tuple(int(a*(1-k)+b*k) for a,b in zip((255,232,190),(84,70,50)));L.circ(x,y-26,r*.62,c);L.pol([(x-r,y+76),(x-r*.6,y+14),(x+r*.6,y+14),(x+r,y+76)],c);L.txt(x,y+112,n,30,AMB if k<.4 else APAG,al='c')
     L.append(professor(T[2],T[3],'camera','teo',[('Uma distância nítida.',0),('O resto desfoca.',1)],tv(lousa(esq))))
-    L.append(P(T[3],T[4],'camera',c,at(),[('O olhar procura',0),('o que está nítido.',1)],((.2,0,3,1),(.5,0,9,1)),foco=TR))
-    at2=[A('caio',1.5,-3,-5,fala=False,olha=-3),A('dora',-2.6,8.5,5,olha=6,fala=False,sob=-.6)]
+    L.append(P(T[3],T[4],'camera',c,at(G(T[3],(0,'solto','solto',dict(olha=8)),(1.8,'cintura','solto',dict(olha=8,acena=2))),G(T[3],(0,'cintura','cintura',dict(olha=0)),(.2,'explica','cintura',dict(olha=0)),(1.25,'conta','cintura',dict(olha=0,sob=.4)),(2.1,'aberta','cintura',dict(olha=0)),(2.95,'cintura','cintura',dict(olha=-5,sob=.3)))),[('O olhar procura',0),('o que está nítido.',1)],((.2,0,3,1),(.5,0,9,1)),foco=TR))
+    at2=[A('caio',1.5,-3,-5,fala=False,olha=0,gestos=G(T[4],(0,'peito','peito',dict(olha=1)),(3.,'solto','peito',dict(olha=-9,sob=.8,tomba=-3)),(3.6,'aberta','cintura',dict(olha=-9,sob=.8)))),A('dora',-2.6,8.5,5,olha=0,fala=False,gestos=G(T[4],(0,'cintura','cintura',dict(olha=7,sob=-.7)),(1.5,'explica','explica',dict(olha=0,sob=.8,boca=.3,tomba=4)),(2.7,'cintura','cintura',dict(olha=5,sob=.2)))) ]
     L.append(P(T[4],T[5],'neutro',c,at2,[('Revela um segredo',0),('sem cortar.',1)],((0,0,0,1),(-.2,0,3,1)),foco=lambda t,p:seq(FR,TR,T[4]+1.1)(t,p) if t<T[4]+2.9 else seq(TR,FR,T[4]+3.1)(t,p)))
     def passos(L,t,d):
         for i,(a,b) in enumerate((('1','abre a lente (f/1.8)'),('2','chega perto'),('3','afasta o fundo'))):
@@ -79,8 +79,8 @@ def foco(T,m):
             if k>0:L.ret(60,y,88,88,AMB,14);L.txt(104,y+12,a,54,(15,12,9),'h','c');L.txt(180,y+16,b,48,PAPEL,'h')
     L.append(professor(T[5],T[6],'camera','teo',[('Pra desfocar:',0),('três passos.',1)],tv(lousa(passos))))
     t1,t2=T[6]+1.75,T[6]+2.75
-    L.append(P(T[6],T[7],'camera',c,at(),[('No celular:',0),('toca na tela.',1)],M0,foco=lambda t,p:seq(TR,FR,t1,.45)(t,p) if t<t2 else seq(FR,TR,t2,.45)(t,p),ov=[('mira',[(t1,330,860),(t2,790,860)]),('celular',)]))
-    L.append(fecho(T[7],T[8],'camera',['teo','nina'],[('O foco decide',0),('o que o público sabe.',1)],'marca quem só filma no automático'));return L
+    L.append(P(T[6],T[7],'camera',c,at(G(T[6],(0,'solto','solto'),(.25,'explica','solto'),(1.6,'aberta','aberta',dict(sob=.5)),(2.9,'cintura','baixo',dict(olha=8))),G(T[6],(0,'cintura','cintura',dict(olha=0)),(1.9,'cintura','solto'),(2.6,'acena','cintura',dict(olha=0,sob=.7,boca=.3)))),[('No celular:',0),('toca na tela.',1)],M0,foco=lambda t,p:seq(TR,FR,t1,.45)(t,p) if t<t2 else seq(FR,TR,t2,.45)(t,p),ov=[('mira',[(t1,330,860),(t2,790,860)]),('celular',)]))
+    L.append(fecho(T[7],T[8],'camera',['teo','nina'],[('O foco decide',0),('o que o público sabe.',1)],'marca quem só filma no automático'));f=L[-1]['at'];f[0]['gestos']=G(T[7],(0,'explica','solto'),(1.,'aberta','aberta',dict(sob=.5)),(2.4,'acena','solto',dict(olha=0,sob=.5)));f[1]['gestos']=G(T[7],(0,'cintura','cintura'),(1.3,'cintura','solto',dict(olha=-6)),(2.6,'cintura','acena',dict(olha=0,sob=.5,boca=.25)));return L
 F['foco-segredo']=foco
 def mira(K,I,p,t,t0,ls):
     import cv2
