@@ -4,7 +4,7 @@ import sys,os,json,time,torch,soundfile as sf
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))+'/..');sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from roteiros import R;from amostras import T
 # palavras que o modelo lê melhor escritas como se fala
-JEITO=[('match cut','métchi câti'),('Cidadão Kane','Cidadão Quêin'),('dolly zoom','dóli zum'),('zoom','zum'),('HDR','agá dê érri'),('Hitchcock','Rítchi-cóqui'),('Téo','Téu'),('selfie','sélfi'),('Matrix','Mêitrics')]
+JEITO=[('Herói ou vilão','Herói... ou vilão'),('match cut','métchi câti'),('Cidadão Kane','Cidadão Quêin'),('dolly zoom','dóli zum'),('zoom','zum'),('HDR','agá dê érri'),('Hitchcock','Rítchi-cóqui'),('Téo','Téu'),('selfie','sélfi'),('Matrix','Mêitrics')]
 def jeito(s):
     for a,b in JEITO:s=s.replace(a,b)
     return s
