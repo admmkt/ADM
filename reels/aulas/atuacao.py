@@ -55,7 +55,7 @@ def pista(a,p,m,fps=30):
         lado=1 if rnd(int(t/2.7+rnd(s))+s)>.5 else -1;ol=x.get('olha',a['olha']*(.35 if f and not pf else 1))
         return np.r_[e,d,(x.get('peso',lado)*13,3+4*en,-1.6*lado),-1.4*lado+1.2*w(t,.8,.6),1.6*w(t,.9,1.3)+(2.6*w(t,1.9,.2) if f else 0)+x.get('tomba',0),pf*7+ol*.62*(1-abs(pf))+(2.2*w(t,2.1,.9) if f else 1.2*w(t,.7,.1)),1.2*w(t,.8,.5)+3.*en+x.get('acena',0),x.get('sob',a['sob']*.8)+.55*en]
     # frequência das molas: o punho chega depois do cotovelo, e o cotovelo depois do ombro
-    W=np.r_[(11,10,8.),(11,10,8.),(5,7,5),5.5,6.5,8,9,10];Z=np.r_[(.72,.66,.55)*2,.95,.9,.95,.9,.85,.9,.85,.9];x=alvo(t0);v=x*0;t=ini-.6 if ini>0 else ini;x=alvo(t);v=x*0;P=[];n=round((t1-t0)*fps);k=0
+    W=np.r_[(11,10,8.),(11,10,8.),(5,7,5),5.5,6.5,8,9,10];Z=np.r_[(.72,.66,.55)*2,.95,.9,.95,.9,.85,.9,.85,.9];x=alvo(t0);v=x*0;t=ini-.6 if ini>0 else ini;x=alvo(t);v=x*0;P=[];n=round(t1*fps)-round(t0*fps);k=0
     while k<n:
         A=alvo(t);v+=(W*W*(A-x)-2*Z*W*v)*dt;v[:6]=VMAX*np.tanh(v[:6]/VMAX);x=x+v*dt;t+=dt
         if t>=t0+(k+.5)/fps-1e-9:
