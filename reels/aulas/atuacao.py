@@ -5,6 +5,7 @@ GESTO=dict(solto=(77,-6,4),cintura=(40,92,-25),aberta=(58,-72,-12),explica=(66,-
 DESCANSO=dict(teo=('solto','solto'),caio=('peito','peito'),bento=('solto','solto'),lia=('solto','cintura'),nina=('cintura','solto'),dora=('cintura','cintura'))
 FALANDO=[('explica','solto'),('aberta','aberta'),('solto','explica'),('explica','explica'),('cintura','aberta'),('aberta','cintura')]
 rnd=lambda n:(math.sin(n*127.1+11.7)*43758.5453)%1
+VMAX=np.array([300,460,300]*2,float) # graus por segundo: braço tem peso, não salta
 def chaves(a,p,m):
     if a.get('gestos'):return sorted(a['gestos'],key=lambda g:g[0])
     q=a['q'];s=sum(map(ord,q));K=[(p['t0']-1,*DESCANSO[q],{})];n=int(rnd(s+p['i'])*6)
@@ -30,7 +31,7 @@ def pista(a,p,m,fps=30):
     # frequência das molas: o punho chega depois do cotovelo, e o cotovelo depois do ombro
     W=np.r_[(11,10,8.),(11,10,8.),(5,7,5),5.5,6.5,8,9,10];Z=np.r_[(.72,.66,.55)*2,.95,.9,.95,.9,.85,.9,.85,.9];x=alvo(t0);v=x*0;t=t0-.6 if t0>0 else t0;P=[];n=round((t1-t0)*fps);k=0
     while k<n:
-        A=alvo(t);v+=(W*W*(A-x)-2*Z*W*v)*dt;x=x+v*dt;t+=dt
+        A=alvo(t);v+=(W*W*(A-x)-2*Z*W*v)*dt;v[:6]=VMAX*np.tanh(v[:6]/VMAX);x=x+v*dt;t+=dt
         if t>=t0+(k+.5)/fps-1e-9:
             i=min(len(B)-1,int(t*30));f=falando(t);b=B[i] if f else 0.;u=t/2.6+rnd(s);j=int(u);c=(u-j)*2.6-rnd(j+s)*1.4;pis=min(1,max(0,c/.07)) if c<.07 else 1-min(1,max(0,(c-.11)/.13));g=([z for z in K if z[0]<=t] or K[:1])[-1][3]
             P.append(dict(esq=tuple(x[:3]),dir=tuple(x[3:6]),bacia=tuple(x[6:9]),tronco=x[9],cabeca=x[10],vira=x[11],acena=x[12],sob=float(np.clip(x[13],-1,1)),boca=float(min(1,b*.92)) if b>.05 else g.get('boca',0.),larga=float(L[i]) if f else .75,pisca=pis if 0<c<.24 else 0.,olhar=(float(np.clip(g.get('olha',a['olha'])/7.+.25*w(t,.9,.7),-1,1)),.1*w(t,.6,.2)),resp=.5+.5*math.sin(t*2.2+s)));k+=1

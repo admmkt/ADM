@@ -34,7 +34,9 @@ def linha(OM,lado,b,ang,E,cai=.5):
     return P,Q
 PESCOCO=dict(teo=(215,222),caio=(185,222),bento=(245,232),lia=(180,232),nina=(200,242),dora=(195,285))
 def personagem(q,esq=(0,0,0),dir=(0,0,0),E=2.,W=1300,H=1090,cabeca=0.,quadril=0.,ossos=0.,_m={}):
-    if q not in _m:_m[q]=(frente(q),tira(q,'e'),tira(q,'d'))
+    if q not in _m:
+        from rig import alisa,RELOGIO
+        _m[q]=(frente(q),tira(q,'e'),tira(q,'d'));alisa(_m[q][1]);q in RELOGIO or alisa(_m[q][2])
     (c,xs),be,bd=_m[q];D=np.zeros((int(H*E),int(W*E),4),np.float32);ox=W/2-(xs[0][0][0]+xs[1][0][0])/2;oy=H-14-np.where(c[...,3]>128)[0].max();M=np.float32([[E,0,ox*E],[0,E,oy*E]]);p=c.copy();p[...,:3]*=p[...,3:]/255;C=np.clip(cv2.warpAffine(p,M,(D.shape[1],D.shape[0]),flags=cv2.INTER_CUBIC),0,255)
     if cabeca: # a cabeça tomba no pescoço
         nx,ny=np.float32((CX+ox)*E),np.float32((PESCOCO[q][1]+oy)*E);Y,X=np.mgrid[:D.shape[0],:D.shape[1]].astype(np.float32);a=np.radians(cabeca)*SS(ny+14*E,ny-34*E,Y).astype(np.float32);co,se=np.cos(a),np.sin(a);C=cv2.remap(C.astype(np.float32),(nx+(X-nx)*co+(Y-ny)*se).astype(np.float32),(ny-(X-nx)*se+(Y-ny)*co).astype(np.float32),cv2.INTER_CUBIC).clip(0,255)
