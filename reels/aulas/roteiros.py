@@ -32,7 +32,7 @@ R.update({
  (4.4,[('lia','Tira as duas fotos, e compara.')])],
 'foco-segredo':[
  (3.4,[('teo','Você olhou pra onde eu mandei.')]),
- (4.2,[('teo','Agora, olha pro fundo. A Nina estava ali o tempo todo.')]),
+ (4.2,[('teo','Agora, olha pro fundo. A Clara estava ali o tempo todo.')]),
  (4.4,[('teo','A lente escolhe uma distância. O que está fora dela, desfoca.')]),
  (3.8,[('nina','E o olhar sempre procura o que está nítido.')]),
  (4.6,[('teo','Trocar o foco no meio da cena revela um segredo, sem precisar cortar.')]),

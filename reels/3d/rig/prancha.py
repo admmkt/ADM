@@ -1,6 +1,6 @@
 """uso: prancha.py pasta fonte.ttf [video] : PNG transparente de cada um, prancha e vídeo de teste do rig"""
 import sys,os,subprocess;from multiprocessing import Pool;from tpose import *;from PIL import Image,ImageDraw,ImageFont
-P,F=sys.argv[1:3];os.makedirs(P,exist_ok=True);T=ImageFont.truetype;N=dict(teo=('Téo','câmera'),caio=('Caio','direção'),bento=('Bento','som'),lia=('Lia','luz'),nina=('Nina','edição'),dora=('Dora','produção'));Q=list(N)
+P,F=sys.argv[1:3];os.makedirs(P,exist_ok=True);T=ImageFont.truetype;N=dict(teo=('Téo','câmera'),caio=('Caio','direção'),bento=('Bento','som'),lia=('Lia','luz'),nina=('Clara','edição'),dora=('Dora','produção'));Q=list(N)
 def fundo(w,h):
     Y,X=np.mgrid[:h,:w].astype(np.float32);d=np.exp(-(((X-w/2)/(w*.6))**2+((Y-h*.42)/(h*.6))**2));return np.array([24,28,34],np.float32)+d[...,None]*np.array([26,34,44],np.float32)
 def um(q):

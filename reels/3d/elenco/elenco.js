@@ -16,7 +16,7 @@ const ELENCO=[
  quem:'A calma do set. Fala pouco porque está ouvindo, e percebe o problema antes de todo mundo.',
  fala:'Devagar, com pausas. O silêncio faz parte.',mania:'Para no meio da frase para ouvir um ruído.',defeito:'Esquece que os outros não ouviram o mesmo que ele.',objeto:'O microfone na vara.',luz:'Verde-água',cor:'#6FD6C0',
  temas:'Som antes da imagem, ruído, silêncio e trilha'},
-{id:'nina',nome:'Nina',funcao:'Montadora',frase:'Esse plano tem dois segundos a mais.',
+{id:'nina',nome:'Clara',funcao:'Montadora',frase:'Esse plano tem dois segundos a mais.',
  quem:'Resolve na ilha o que o set deixou pela metade. Irônica, rápida e sem apego a plano bonito que não conta nada.',
  fala:'Seca e engraçada. Corta a frase dos outros.',mania:'Bate o dedo no ritmo do corte.',defeito:'Quer cortar até as conversas.',objeto:'O teclado com uma tecla âmbar: a do corte.',luz:'Violeta',cor:'#A795FF',
  temas:'Ritmo, match cut, corte escondido e continuidade'},
