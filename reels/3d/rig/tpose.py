@@ -13,12 +13,12 @@ def malha(D,T,P,Q,cor=1.):
                 X,Y=np.meshgrid(np.arange(x0,x1),np.arange(y0,y1));b=((X-p[0,0])*(p[2,1]-p[0,1])-(p[2,0]-p[0,0])*(Y-p[0,1]))/d;c=((p[1,0]-p[0,0])*(Y-p[0,1])-(X-p[0,0])*(p[1,1]-p[0,1]))/d;k=(b>=-.02)&(c>=-.02)&(b+c<=1.02);U=[iu[a] for a,_ in tri];V=[iv[b_] for _,b_ in tri]
                 mx[Y[k],X[k]]=(V[0]+b*(V[1]-V[0])+c*(V[2]-V[0]))[k];my[Y[k],X[k]]=(U[0]+b*(U[1]-U[0])+c*(U[2]-U[0]))[k]
     t=T.copy();t[...,:3]*=t[...,3:]/255;R=cv2.remap(t.astype(np.float32),mx,my,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT)*(mx>=0)[...,None];R=np.clip(R,0,255);D[:]=R+D*(1-R[...,3:]/255)
-def linha(OM,lado,b,ang,E):
+def linha(OM,lado,b,ang,E,cai=.5):
     """linha central do braço: ang=(ombro, cotovelo, punho) em graus; 0 = horizontal, positivo = para baixo"""
     s=OM[0 if lado=='e' else 1];O,I=np.array(s,float);sg=-1 if lado=='e' else 1;u=np.linspace(0,b['fim'],110);w=np.interp(u,b['u'],b['w']);w0=np.linalg.norm(O-I);a=np.radians(ang[0])*SS(0,b['manga']*.8+8,u)+np.radians(ang[1])*SS(b['cotovelo']-w[45]*.6,b['cotovelo']+w[45]*.6,u)+np.radians(ang[2])*SS(b['punho']-12,b['punho']+14,u)
     wm=np.interp(b['manga']+6,b['u'],b['w']);c0=(O+I)/2;alvo=O[1]+wm/2+w0*.03;du=np.gradient(u);dirx,diry=np.cos(a),np.sin(a);cx=c0[0]+sg*np.r_[0,np.cumsum(dirx[1:]*du[1:])];cy=c0[1]+(alvo-c0[1])*SS(0,b['manga']*.7+6,u)+np.r_[0,np.cumsum(diry[1:]*du[1:])]
     N=np.c_[-diry*-sg*-1*0+diry*sg,-dirx];P=np.c_[cx,cy]+N*w[:,None]/2;Q=np.c_[cx,cy]-N*w[:,None]/2
-    k=(1-SS(0,b['manga']*.75+4,u))[:,None];P0=O+np.c_[sg*u*.95,u*0]-0;Q0=I+np.c_[sg*u*.55,u*0];P[0],Q[0]=O,I;P=P*(1-k)+(P0*k+P*0);Q=Q*(1-k)+Q0*k
+    k=(1-SS(0,b['manga']*.75+4,u))[:,None];g0=np.radians(max(ang[0],0)*cai);P0=O+np.c_[sg*u*.95*np.cos(g0),u*np.sin(g0)];Q0=I+np.c_[sg*u*.55,u*0];P[0],Q[0]=O,I;P=P*(1-k)+(P0*k+P*0);Q=Q*(1-k)+Q0*k
     return P,Q
 PESCOCO=dict(teo=(215,222),caio=(185,222),bento=(245,232),lia=(180,232),nina=(200,242),dora=(195,285))
 def personagem(q,esq=(0,0,0),dir=(0,0,0),E=2.,W=1300,H=1090,cabeca=0.,quadril=0.,ossos=0.,_m={}):
