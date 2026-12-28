@@ -1,0 +1,24 @@
+// Estúdio: fotografa o elenco e os objetos para a folha de direção de arte. window.foto(nome)
+import {T,R,W,H,filma,feixe} from './base3d.js';import * as Mo from './modelos.js';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const env=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture,A=W/H;
+function set(fundo,chao=1){const S=new T.Scene();S.background=new T.Color(fundo);S.environment=env;S.environmentIntensity=.22;S.add(new T.HemisphereLight('#fff0d8','#5a3a10',.75));const k=new T.DirectionalLight('#fff0da',2.9);k.position.set(-6,9,8);k.castShadow=true;k.shadow.mapSize.set(4096,4096);k.shadow.bias=-.0003;k.shadow.normalBias=.012;k.shadow.radius=4;const c=k.shadow.camera;c.left=c.bottom=-7;c.right=c.top=7;c.near=.5;c.far=40;const r=new T.DirectionalLight('#ffb040',1.5);r.position.set(6,5,-7);S.add(k,k.target,r);
+  if(chao){const f=new T.Mesh(new T.PlaneGeometry(80,80).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:fundo,roughness:1,envMapIntensity:0}));f.receiveShadow=true;S.add(f);S.fog=new T.Fog(fundo,14,32)}S.k=k;S.r=r;return S}
+const M=1.75/10.45,gente=(t,x=0,z=0,ry=0)=>{const p=Mo.pessoa(t);const g=new T.Group();g.add(p);p.position.y=8.98;g.scale.setScalar(M*(t==='ela'?.96:t==='outro'?1.05:1));g.position.set(x,0,z);g.rotation.y=ry;g.p=p;return g};
+const cam=(fov,p,a)=>{const c=new T.PerspectiveCamera(fov,A,.05,200);c.position.set(...p);c.lookAt(...a);return c};
+const FUNDO='#c98a1c';
+const F={
+ elenco(){const S=set('#6e4508'),a=gente('ele',-.1,.75,.05),b=gente('ela',.82,.45,-.28),c=gente('outro',-1.12,.25,.35);S.add(a,b,c);a.p.br[0].o.rotation.z=.16;b.p.br[1].c.rotation.x=-1.2;b.p.expr('ironia');c.p.expr('raiva');a.p.br[1].c.rotation.x=-.3;
+  const car=Mo.carro();car.position.set(.25,0,-2.0);car.rotation.y=1.05;S.add(car);const k=Mo.camera();k.position.set(2.15,0,-.1);k.rotation.y=-.75;S.add(k);const r=Mo.refletor();r.position.set(-2.35,0,-.6);r.rotation.y=.9;S.add(r);const i=Mo.ipe(1);i.position.set(-3.5,0,-3.2);i.scale.setScalar(1.25);S.add(i);const j=Mo.ipe(2);j.position.set(3.9,0,-3.3);j.scale.setScalar(1.35);S.add(j);const q=Mo.claquete();q.position.set(1.62,0,1.0);q.rotation.set(-.2,-.3,0);S.add(q);
+  const c1=cam(25,[0,1.25,7.3],[0,1.08,0]);filma(S,c1,0,.12,1)},
+ ...Object.fromEntries(['ele','ela','outro'].flatMap(t=>[['giro-'+t,()=>{const S=set(t==='ele'?'#8a5a10':t==='ela'?'#c98a1c':'#cdb98d');[0,.7,Math.PI/2,Math.PI].forEach((a,i)=>S.add(gente(t,-2.1+i*1.4,0,a)));filma(S,cam(2*Math.atan(3.0/A/11.6)*180/Math.PI,[0,1.15,11.6],[0,.95,0]),0,.05,1)}],
+  ['rosto-'+t,()=>{const S=set(t==='ele'?'#8a5a10':t==='ela'?'#c98a1c':'#cdb98d',0),p=Mo.pessoa(t);p.rotation.y=-.42;p.olha(.30,0);S.add(p);S.k.position.set(-6,6,8);S.r.position.set(7,3,-5);filma(S,cam(22,[0,.35,11.2],[.0,.12,0]),0,.05,1)}],
+  ['expr-'+t,()=>{const S=set(t==='ele'?'#8a5a10':t==='ela'?'#c98a1c':'#cdb98d',0);['neutro','riso','raiva','susto','ironia','medo'].forEach((e,i)=>{const p=Mo.pessoa(t,0);p.expr(e);p.position.set(-7.25+i*2.9,0,0);p.cab.rotation.y=.12*(i%2?1:-1);S.add(p)});S.k.shadow.camera.left=-12;S.k.shadow.camera.right=12;S.k.shadow.camera.updateProjectionMatrix();filma(S,cam(11,[0,.55,22.5],[0,.50,0]),0,.05,1)}]])),
+ carro(){const S=set('#8a5a10'),c=Mo.carro();c.rotation.y=-.75;S.add(c);S.k.position.set(-6,8,7);filma(S,cam(24,[0,1.7,8.2],[0,.52,0]),0,.15,1)},
+ 'carro-tras'(){const S=set('#8a5a10'),c=Mo.carro();c.rotation.y=2.45;S.add(c);filma(S,cam(24,[0,2.3,8.2],[0,.52,0]),0,.15,1)},
+ camera(){const S=set('#cdb98d'),c=Mo.camera();c.rotation.y=.75;S.add(c);filma(S,cam(20,[0,1.5,6.9],[.02,1.02,0]),0,.05,1)},
+ refletor(){const S=set('#5a3a08'),c=Mo.refletor();c.rotation.y=.62;S.add(c);filma(S,cam(20,[0,1.5,7.6],[0,1.2,0]),0,.25,1)},
+ claquete(){const S=set('#c98a1c'),c=Mo.claquete();c.rotation.set(-.12,.42,0);S.add(c);filma(S,cam(18,[0,.6,2.7],[.0,.31,0]),0,.05,1)},
+ maos(){const S=set('#c98a1c'),a=Mo.celular(),b=Mo.lanterna();a.position.set(-.24,.42,0);a.rotation.set(-.08,.45,.08);b.position.set(.30,.42,.05);b.rotation.set(-.25,.75,0);b.scale.setScalar(1.15);S.add(a,b);filma(S,cam(20,[0,.55,3.5],[.02,.42,0]),0,.2,1)},
+ ipe(){const S=set('#e6d7b4'),a=Mo.ipe(1);S.add(a);filma(S,cam(22,[0,1.9,10.4],[0,1.78,0]),0,.05,1)}};
+for(const [i,q,I]of[['frente',[-1.2,2,9.6],60],['lado',[-4.6,.9,.75],24],['baixo',[0,-4.1,3.3],30],['cima',[.3,4.9,2.5],24]])F['luz-'+i]=()=>{const S=new T.Scene();S.background=new T.Color('#0b0906');S.add(new T.HemisphereLight('#ffc890','#402008',.06));const l=new T.SpotLight('#ffe3bd',I*2.1,40,.7,.55,1.6);l.position.set(...q);l.target.position.set(0,.3,.45);l.castShadow=true;l.shadow.mapSize.set(2048,2048);l.shadow.bias=-.0004;l.shadow.normalBias=.022;l.shadow.radius=3;S.add(l,l.target,Mo.pessoa('ele',0));filma(S,cam(20,[0,.5,11.6],[0,.25,0]),0,.1,1)};
+window.foto=n=>F[n]();window.fotos=Object.keys(F);window.pronto=1;

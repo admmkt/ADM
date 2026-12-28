@@ -2,6 +2,6 @@
 <style>@font-face{font-family:Chakra;font-weight:700;src:url(../fonts/chakra-petch-latin-700-normal.woff2)}@font-face{font-family:Plex;src:url(../fonts/ibm-plex-mono-latin-500-normal.woff2)}
 body{margin:0;background:#0b0906;overflow:hidden}#c,#a,#s{position:absolute;left:0;top:0;width:1080px;height:1920px}.h{font-family:Chakra;font-weight:700}.m,.mb{font-family:Plex}</style>
 <canvas id="c"></canvas><canvas id="a" width="1080" height="1920"></canvas><svg id="s" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
-<script src="../voz/doze-camadas.js"></script><script src="../base.js"></script>
+<script>const CN=new URLSearchParams(location.search).get("cena")||"doze-camadas";document.write(`<script src="../voz/${CN}.js"><\/script><script src="../base.js"><\/script>`)</script>
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
-<script type="module" src="cena.js"></script>
+<script type="module">import("./"+(CN==="doze-camadas"?"cena":CN)+".js").catch(e=>{setTimeout(()=>{throw e})})</script>
