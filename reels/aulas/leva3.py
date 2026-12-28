@@ -97,7 +97,7 @@ def verde(T,m):
         u=t-p['t0'];a=E.de_banco('pano',.6,900)(K,t,p);n='pais' if u<3.1 else 'trem'
         if u<2.3:return a
         b=E.de_banco(n,.6,900)(K,t,p);k=E_((u-2.3)/.45);x=np.arange(940)[None,:,None];q=(x<940*k*1.02);return np.where(q,b,a).astype(np.float32)
-    L.append(professor(T[1],T[2],'producao','dora',[('Apaga uma cor.',0),('Põe o cenário.',1)],tv(apaga)))
+    L.append(professor(T[1],T[2],'producao','dora',[('Apaga uma cor.',0),('Põe o cenário.',1)],tv(apaga,brilho=.82)))
     import colorsys
     def tons(Lz,t,d):
         cx,cy,r=470,262,190
@@ -115,7 +115,7 @@ def verde(T,m):
             if t>1.5+.3*i:Lz.txt(660,60+i*145,s,34,PAPEL);Lz.txt(660,98+i*145,v,66,c,'h')
     L.append(professor(T[3],T[4],'producao','dora',[('A câmera capta',0),('mais verde.',1)],tv(lousa(bayer))))
     c=m['cenas'][4][2]+.5*m['cenas'][4][3];ti=[('Roupa verde?',0),('Usa o azul.',1)]
-    L.append(professor(T[4],c,'producao','dora',ti,tv(de_banco('pano',.6,900))));L.append(P(c,T[5],'verde',cam,[A('teo',0,0,0,roupa=VD,fala=False)],ti,M0,pano='#1d56c8',semfeixe=True))
+    L.append(professor(T[4],c,'producao','dora',ti,tv(de_banco('pano',.6,900),brilho=.82)));L.append(P(c,T[5],'verde',cam,[A('teo',0,0,0,roupa=VD,fala=False)],ti,M0,pano='#1d56c8',semfeixe=True))
     c=m['cenas'][5][2]+.3*m['cenas'][5][3];ti=[('Pano esticado,',0),('luz por igual.',1)];L.append(P(T[5],c,'verde',C(0,8.4,8.6),[A('dora',0,0,0)],ti,M0,vinco=.30,semfeixe=True));L.append(P(c,T[6],'verde',C(0,8.4,8.6),[A('dora',0,0,0)],ti,M0,vinco=0,semfeixe=True))
     def longe(Lz,t,d):
         u=E_((t-1.)/1.2);x=250+330*u;Lz.ret(110,40,34,430,(31,174,69),6);Lz.txt(127,474,'pano',30,PAPEL,al='c');g=1-u;c=tuple(int(a*(1-.55*g)+b*.55*g) for a,b in zip((222,150,105),(40,220,80)));s=tuple(int(a*(1-.55*g)+b*.55*g) for a,b in zip((236,226,208),(40,220,80)))
@@ -124,7 +124,7 @@ def verde(T,m):
     L.append(professor(T[6],T[7],'producao','dora',[('Fica longe',0),('do pano.',1)],tv(lousa(longe))))
     a=T[7]+1.75;ti=[('E você,',0),('iria pra onde?',1)];L.append(pais(T[7],a,ti,False,roupa='#e9e2d4',fala=True));L.append(fecho(a,T[8],'producao',['dora','teo'],ti,'comenta o lugar'))
     L.append(dict(P(0,4,'verde',cam,[A('teo',0,0,0,roupa='#e9e2d4',fala=False)],None,((0,0,0,1),(0,0,0,1)),semfeixe=True),banco=True,nome='pano'));L.append(dict(pais(0,4,None,False,roupa='#e9e2d4',mov=((0,0,0,1),(0,0,0,1))),banco=True,nome='pais'))
-    L.append(dict(P(0,4,'estacao',cam,[A('teo',0,0,0,roupa='#e9e2d4',fala=False)],None,((0,0,0,1),(0,0,0,1)),largo=1.5,camadas={'trem':(8,0)},anima=lambda nc,t,p:dict(x=(t*6)%3.2-1.6,borrao=9),semfeixe=True),banco=True,nome='trem'));return L
+    L.append(dict(P(0,4,'estacao',cam,[A('teo',0,0,0,roupa='#e9e2d4',fala=False)],None,((0,0,0,1),(0,0,0,1)),largo=1.5,camadas={'trem':(8,0)},anima=lambda nc,t,p:dict(x=(t*6)%3.2-1.6,borrao=9,luz=.62),brilho=.2,semfeixe=True),banco=True,nome='trem'));return L
 F['fundo-verde']=verde
 # ---------- doze camadas
 IT=['Material físico','Mapa de normais','Mapa alfa','Sombras','Luz da imagem','Emissivo','Reflexo planar','Partículas','Verniz','Luz volumétrica','Brilho HDR','Desfoque de movimento']
