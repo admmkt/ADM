@@ -68,7 +68,7 @@ def tv(fn,**k):
 def de_banco(nome,h=.56,cy=900,z=1.,cor=None,w=940):
     """conteúdo do telão: outro plano filmado; h: proporção altura/largura"""
     def f(K,t,p):
-        b=K.BANCO[nome];d=b['t1']-b['t0'];tb=b['t0']+min(d-1e-3,(t-p['t0'])%d);x=K.acaba(K.cena3d(b,tb),b,tb)
+        b=K.BANCO[nome];d=b['t1']-b['t0'];tb=b['t0']+min(d-1e-3,(t-p['t0'])%d);x=K.acaba(K.cena3d(b,tb),dict(b,brilho=0),tb) # o brilho entra uma vez só, no quadro final
         if cor:x=TOM[cor(t,p) if callable(cor) else cor](np.clip(x,0,255).astype(np.float32)/255)*255
         ww=K.W/z;hh=ww*h;y0=int(max(0,cy-hh/2));x0=int((K.W-ww)/2);return cv2.resize(np.clip(x[y0:int(y0+hh),x0:int(x0+ww)],0,255),(w,round(w*h)),interpolation=cv2.INTER_AREA)
     return f
