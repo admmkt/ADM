@@ -50,16 +50,19 @@ def mov(p,t):
     u=t-p['t0'];q[3]*=1+.05*(1-sai3(u/.3)) if p['t0']>0 else 1;q[0]+=.035*math.sin(t*1.1)+.02*math.sin(t*2.3+1);q[1]+=.03*math.sin(t*.9+2);return q
 def junta(I,a,M,o=1.):
     b=cv2.warpAffine(a,M,(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE if a.shape[1]==int(W*MG) else cv2.BORDER_CONSTANT);k=b[...,3:]*(o/255.);I*=1-k;I+=b[...,:3]*o
+def gris(a,p):
+    if not p.get('gris'):return a
+    a=a.copy();a[...,:3]=a[...,:3].mean(-1,keepdims=True)*.95;return a
 def cena3d(p,t):
     c=p['cam'];i=p['i'];per=c['W']<7;fo=p['foco'](t,p) if callable(p.get('foco')) else p.get('foco') or ((3.2 if per else 1.3),(2. if per else .5),0)
     qs=[mov(p,t)];q2=mov(p,t+.45/FPS);v=max(abs(camada(c,qs[0],36)[:,2]-camada(c,q2,36)[:,2]).max(),abs(camada(c,qs[0],36)[0,0]-camada(c,q2,36)[0,0])*700)
     if v>1.6:n=min(7,3+int(v/5));qs=[mov(p,min(p['t1']-1e-4,t+.5*(k/(n-1)-.5)/FPS*1.0)) for k in range(n)]
     S=np.zeros((H,W,3),np.float32)
     for q in qs:
-        I=np.zeros((H,W,3),np.float32);junta(I,placa(i,round(fo[0],1)),camada(c,q,p.get('dfundo') or c['D']+12.5))
+        I=np.zeros((H,W,3),np.float32);junta(I,gris(placa(i,round(fo[0],1)),p),camada(c,q,p.get('dfundo') or c['D']+12.5))
         if p.get('fundo'):p['fundo'](sys.modules[__name__],I,p,t,q)
         mm=placa(i,round(fo[1],1),'m')
-        if mm is not None:junta(I,mm,camada(c,q,c['D']+p.get('dmeio',3)))
+        if mm is not None:junta(I,gris(mm,p),camada(c,q,c['D']+p.get('dmeio',3)))
         cs=sorted((p.get('camadas') or {}).items(),key=lambda x:-x[1][0])
         for nc,(y,b) in cs:
             if y>=0:solta(I,p,t,q,nc,y,b)

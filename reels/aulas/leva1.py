@@ -107,13 +107,13 @@ def angulo(T,m):
     L.append(fecho(T[7],T[8],'direcao',['caio','bento'],[('Antes de gravar:',0),('quem manda?',1)],'comenta: gigante ou indefeso?'))
     b=s(0,3,dict(baixo,W=6.6),None,sob=-.6);b.update(banco=True,nome='baixo');L.append(b);b=s(0,3,dict(alto,W=8.2),None,q='teo',sob=.8);b.update(banco=True,nome='alto');L.append(b);return L
 F['angulo-e-poder']=angulo
-def lado(ns,rot,h=560,cy=860,z=1.25):
+def lado(ns,rot,h=560,cy=860,z=1.25,yl=None):
     """dois planos lado a lado no telão"""
     fs=[de_banco(n,h/466,cy,z,w=466) for n in ns]
     def f(K,t,p):
         a=np.zeros((h,940,3),np.float32)
         for i,g in enumerate(fs):
-            im=g(K,t,p)[:h];a[:im.shape[0],i*474:i*474+466]=im;q=E.linha(rot[i],'mb',30,PAPEL,3);E.cola(a,q,i*474+233-q.shape[1]/2,h-60)
+            im=g(K,t,p)[:h];a[:im.shape[0],i*474:i*474+466]=im;q=E.linha(rot[i],'mb',30,PAPEL,3);E.cola(a,q,i*474+233-q.shape[1]/2,h-60 if yl is None else yl)
         return a
     return f
 # ---------- regra dos 180

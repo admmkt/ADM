@@ -36,7 +36,7 @@ def escondido(T,m):
     a,d=m['cenas'][4][2],m['cenas'][4][3]
     def compara(K,t,p):
         from leva1 import lado
-        I=lado(('ta','tb'),('gravação 1','gravação 2'),h=600,cy=930,z=1.)(K,t,p)
+        I=lado(('ta','tb'),('gravação 1','gravação 2'),h=600,cy=930,z=1.,yl=22)(K,t,p)
         for f,(x1,y1,x2,y2,r,s) in zip((.44,.62,.8),((225,395,700,395,95,'camisa'),(233,200,707,200,105,'letreiro'),(60,300,880,300,60,'luz'))):
             k=min(1,max(0,(t-a-d*f)/.2))
             if k>0:[cv2.circle(I,(int(x),int(y)),int(r*(1.4-.4*k)),tuple(float(v) for v in AMB),6,cv2.LINE_AA) for x,y in((x1,y1),(x2,y2))]
@@ -131,7 +131,7 @@ IT=['Material físico','Mapa de normais','Mapa alfa','Sombras','Luz da imagem','
 def doze(T,m):
     cam=C(0,8.7,10.4);FX=[((6.3,5.6,14.),(-2.4,0,2),.19,(170,150,255),.50),((-6.8,6,15),(1.5,0,2),.16,(255,190,90),.26)]
     def pl(t0,t1,n,tit,**k):
-        r='cru' if n<1 else 'chapado' if n<4 else 'aula';return P(t0,t1,'ilha',cam,[A('nina',0,0,0,r,cinza=n<1,emi=.5 if n<1 else .30 if n<4 else .035,amb=.42)],tit,k.pop('mov',((-.18,0,0,1),(.18,0,1.2,1))),passo=min(n,9) if n not in(8,) else 7,semfeixe=n<10,sempoeira=n<8,brilho=0. if n<11 else 1.15,foco=(0,0,0) if n<12 else (1.,.4,0),feixes=FX,ov=[('conta',n)] if k.get('ct',1) else [],**{a:b for a,b in k.items() if a!='ct'})
+        r='cru' if n<1 else 'chapado' if n<4 else 'aula';return P(t0,t1,'ilha',cam,[A('nina',0,0,0,r,cinza=n<1,emi=.5 if n<1 else .30 if n<4 else .035,amb=.42)],tit,k.pop('mov',((-.18,0,0,1),(.18,0,1.2,1))),passo=min(n,9) if n not in(8,) else 7,gris=n<1,semfeixe=n<10,sempoeira=n<8,brilho=0. if n<11 else 1.15,foco=(0,0,0) if n<12 else (1.,.4,0),feixes=FX,ov=[('conta',n)] if k.get('ct',1) else [],**{a:b for a,b in k.items() if a!='ct'})
     L=[pl(T[0],T[1],0,[('Só código.',0),('Faltam 12 itens.',1)])]
     for i in range(1,12):L.append(pl(T[i],T[i+1],i,[(f'{i}. {IT[i-1]}',1)]))
     L.append(pl(T[12],T[13],12,[('12. Desfoque',0),('de movimento',1)],camf=lambda t,p:(1.15*math.sin((t-T[12])*3.4)*min(1,(t-T[12])*2),0,1.5,1.06)))

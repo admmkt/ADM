@@ -168,7 +168,7 @@ def x_objeto(p):
     q=p['obj'];mundo(.6 if q!='nave' else .2);k=0
     if q in('osso',):ceu('#f3b27a','#4b6ea6','#f0c79a');sol(2.6,(.5,.8,-.4))
     elif q in('nave','lua'):ceu('#05060c','#070a16',estrelas=170);sol(3.,(.7,.55,-.35),'#fff4e0')
-    elif q=='prato':cx((0,3,8),(60,.3,60),relevo('#6b4426',.45,.4,.5,verniz=.5));area((-9,-9,18),(0,0,8),4200,3,'#ffe2b8')
+    elif q=='prato':cx((0,3,8),(60,.3,60),relevo('#6b4426',.45,.4,.5,verniz=.5));area((-9,-9,18),(0,0,8),2600,3,'#ffe2b8')
     elif q=='ralo':cx((0,3,8),(60,.3,60),relevo('#d8dad6',.2,.15,.6,'tijolo',verniz=1.));area((-9,-9,18),(0,0,8),3600,4,'#dfeaff')
     elif q=='olho':cx((0,3,8),(60,.3,60),relevo('#d98a62',.5,.25,1.2));area((-9,-9,18),(0,0,8),3400,4,'#fff0dc')
     elif q=='claquete':cx((0,3,8),(60,.3,60),relevo('#3a3742',.8,.5,.6,'tijolo'));area((-9,-9,18),(0,0,8),3600,4,'#fff0dc')
@@ -195,8 +195,8 @@ def x_objeto(p):
         cil((0,.84,8),(0,.82,8),.82,mat('#020202',.05),n=64);esf((.75,.6,8.85),.26,LZ(2.,'#ffffff'))
         for s,h in((1,1.9),(-1,2.4)):
             m=relevo('#c9764e' if s>0 else '#d98a62',.5,.2,1.2);n=60;xs=np.linspace(-4.4,4.4,n);v=[];f=[]
-            for x in xs:z=h*np.sqrt(max(0,1-(x/4.4)**2));v+=[(x,.3,8+s*z),(x,.4,8+s*7)]
-            for i in range(n-1):f.append((2*i,2*i+1,2*i+3,2*i+2))
+            for x in [-18,*xs,18]:z=h*np.sqrt(max(0,1-(x/4.4)**2));v+=[(x,.3,8+s*z),(x,.4,8+s*20)]
+            for i in range(n+1):f.append((2*i,2*i+1,2*i+3,2*i+2))
             me=bpy.data.meshes.new('p');me.from_pydata(v,[],f);_o(me,m);fio([(x,.25,8+s*h*np.sqrt(max(0,1-(x/4.4)**2))) for x in xs[::3]],.13 if s>0 else .05,PR)
     if q=='claquete':claquete(1.8,1.,9.3,0,2.3)
     marca('obj',k)
