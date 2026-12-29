@@ -68,6 +68,10 @@ def marca(K,I,p,t,t0):
     a=_marca();cola(I,a,60,484+(1-K.sai3(k))*30,min(1,k))
     A_=linha('PIRES','h',46,(255,176,0));B=linha('film_','h',46,PAPEL);w=A_.shape[1]+B.shape[1]-48;cola(I,A_,(K.W-w)/2,1672,min(1,k));cola(I,B,(K.W-w)/2+A_.shape[1]-48,1672,min(1,k))
 E.marca=marca
+def sombra(K,I,p,t,t0):
+    """escurece o alto do quadro, para a marca e o aviso ficarem legíveis"""
+    k=min(1,max(0,(t-t0-.3)/.5))*.82;I*=1-k*np.clip((900-K.Y_)/170,0,1)[...,None]
+E.sombra=sombra
 AVISO=['Cena simulada. Precisa de internet','nos dois celulares. Emergência: 190.']
 def rota(T,m):
     L=lambda x=0,**k:A('lia',x,0,0,rua,amb=.32,emi=.012,**k)
@@ -90,7 +94,7 @@ def viatura(a,t,p):
 def giroflex(K,I,p,t,q):
     """clarão da viatura nas laterais"""
     r,b=PISCA(t)
-    for x,k,c in((-60,r,(1.,.16,.12)),(K.W+60,b,(.2,.36,1.))):g=np.exp(-((K.X_-x)/300)**2-((K.Y_-900)/620)**2)*k*.42;I+=(255-np.clip(I,0,255))*g[...,None]*np.array(c,np.float32)
+    for x,k,c in((-60,r,(1.,.16,.12)),(K.W+60,b,(.2,.36,1.))):g=np.exp(-((K.X_-x)/300)**2-((K.Y_-900)/620)**2)*k*.8;I+=(255-np.clip(I,0,255))*g[...,None]*np.array(c,np.float32)
 def volante(a,t,p):
     x,y=a['x'],a['y'];al=(x,y,8.2);k=.5+.5*math.sin(t*2.1)
     return [((x-6,y-11,14.5),al,1500,2.6,'#ffe0b4'),((x+8,y-9,9),al,330+260*k,5,'#7fa0ff'),((x+6.5,y+6.5,13.5),(x,y,8),900+700*k,2.2,'#ffb45c'),((x-6.5,y+6.5,12.5),(x,y,8),800,2.2,'#6f93ff')]
@@ -108,12 +112,12 @@ def motorista(T,m):
     pal=lambda i,f:m['cenas'][i][2]+m['cenas'][i][3]*f;q=pal(2,.68)-T[2]
     a=[cena_carro(T[0],T[1],[('Última corrida',0),('da noite.',1)],lambda t:0.,ov=[('aviso',['cena simulada'])])]
     a.append(cena_carro(T[1],T[2],[('Mudou o destino.',0),('Algo errado.',1)],lambda t:S_((t-T[1]-.4)/2.2),medo=1.,olha=-7))
-    a.append(cena_carro(T[2],T[3],[('Por cima do app',0),('de corrida.',1)],lambda t:1.,medo=1.,ov=[('fone','corrida',340,980,900,4,0.,((q,'corrida_toque'),(q+.35,'escura')))]))
+    a.append(cena_carro(T[2],T[3],[('Por cima do app',0),('de corrida.',1)],lambda t:1.,medo=1.,ov=[('fone','corrida',340,980,900,4,0.,((q,'corrida_toque'),(q+.35,'escura'),(q+1.15,'corrida_env')))]))
     a.append(P(T[3],T[4],'producao',C(0,8.6,8.8),[A('dora',-1.95,0,0,sirene,olha=7,sob=.5,medo=1.2)],[('Carro, cor e placa',0),('no alerta.',1)],ov=[('fone','alarme_teo',740,1000,880,4)]))
     casa=lambda i,tit,ov,**k:P(T[i],T[i+1],'producao',C(0,8.6,8.8),[A('dora',-1.95,0,0,olha=7,**k)],tit,ov=ov)
-    a.append(casa(4,[('O carro dele,',0),('ao vivo.',1)],[('fone','mapa0',740,1000,880,3,0.,((1.2,'mapa1'),(2.5,'mapa2'),(3.8,'mapa3')))],sob=.3,medo=.9))
-    a.append(casa(5,[('Celular desligado?',0),('Fica o último ponto.',1)],[('fone','mapa2',740,1000,880,3,0.,((pal(5,.5)-T[5],'historico'),))],sob=.2,medo=.9))
+    a.append(casa(4,[('O carro dele,',0),('ao vivo.',1)],[('fone','mapa0',740,1000,880,3,0.,((1.2,'mapa1'),(2.5,'mapa2'),(3.8,'mapa3')))],sob=.2,medo=1.35))
+    a.append(casa(5,[('Celular desligado?',0),('Fica o último ponto.',1)],[('fone','mapa2',740,1000,880,3,0.,((pal(5,.5)-T[5],'historico'),))],sob=.2,medo=1.35))
     a.append(cena_rua(T[6],T[7],[A('teo',-1.9,0,0,viatura,amb=.32,emi=.012,olha=6),A('dora',2.1,.2,0,viatura,amb=.32,emi=.012,olha=-6)],[('Encontrado.',0),('Está bem.',1)],C(0,8.0,10.4,D=26,alt=8.6),frente=giroflex))
-    a.append(cena_carro(T[7],T[8],[('Cadastre o carro',0),('e os contatos.',1)],fim='admmkt.github.io/rota-segura',ov=[('fone','veiculo',290,1095,700,3,.3),('marca',),('aviso',AVISO,640,30,1.1)]))
+    a.append(cena_carro(T[7],T[8],[('Cadastre o carro',0),('e os contatos.',1)],fim='admmkt.github.io/rota-segura',ov=[('sombra',),('fone','veiculo',290,1125,670,3,.3),('marca',),('aviso',AVISO,640,30,1.1)]))
     return a
 F['rota-motorista']=motorista
