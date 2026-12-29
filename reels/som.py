@@ -22,7 +22,8 @@ CH=[(45,52,57,60),(41,48,57,60),(45,52,57,64),(43,50,59,62),(41,48,57,64),(43,50
 CH=(CH*3)[:len(s)]
 if reel=='cor-e-historia': CH=[(45,52,57,60),(48,55,60,64),(44,50,53,59),(45,52,59,66),(45,52,57,60),(44,50,53,59),(43,50,58,62),(45,52,59,64)]
 if reel=='rota-segura': CH=[(45,52,57,60),(44,50,53,59),(44,50,56,59),(41,47,53,56),(45,52,57,60),(48,55,60,64),(43,50,59,62),(48,55,64,67)]
-TENSO=dict([('rota-segura',4)]).get(reel,0)   # cenas do começo sem arpejo
+if reel=='rota-motorista': CH=[(45,52,57,64),(44,50,53,59),(44,50,56,59),(41,47,53,56),(45,52,57,60),(44,51,56,59),(48,55,60,64),(48,55,64,67)]
+TENSO=dict([('rota-segura',4),('rota-motorista',5)]).get(reel,0)   # cenas do começo sem arpejo
 for i,(a,d,_,_) in enumerate(T0): add(M,a,pad(CH[i],d+.5),.11,-.15); add(M,a+.01,pad([m+12 for m in CH[i][1:]],d+.5),.03,.3)
 b=0; ARP=[0,2,1,3,2,1,3,2]
 while b*.25<s[-1]:
@@ -85,6 +86,16 @@ elif reel=='foco-segredo':
     foca(s[4]+.5); foca(s[4]+2.6,.9,0); typing(s[4]+.4,33)
     for k in(.2,.48,.72): add(X,T0[5][2]+T0[5][3]*k,thump(),.4)
     for k in(.42,.76): add(X,T0[6][2]+T0[6][3]*k,click(),.8); bip(T0[6][2]+T0[6][3]*k+.12)
+elif reel=='rota-motorista':
+    def coracao(a,b,k=.85):
+        for q in np.arange(a,b,k): add(X,q,thump(),.42); add(X,q+.2,thump(),.26)
+    def sirene(t0,d,g=1): t=T(d); f=900+420*np.sin(2*np.pi*1.6*t-np.pi/2); ph=2*np.pi*np.cumsum(f)/SR; add(X,t0,(np.sin(ph)+.35*np.sin(3*ph)+.2*np.sin(5*ph))*np.minimum(1,t*30)*np.clip((d-t)/.08,0,1),.13*g)
+    def carro(t0,d,g=1): t=T(d); add(X,t0,(np.sin(2*np.pi*46*t+.5*np.sin(2*np.pi*2*t))+.5*np.sin(2*np.pi*92*t)+lp(rng.normal(size=len(t)),60)*1.6)*np.minimum(1,t*3)*np.clip((d-t)/.25,0,1),.07*g)
+    carro(0,s[3]); carro(s[7],T0[7][1],.7); add(X,s[1]+.3,glide(40,46,3.6),.10); coracao(s[1]+.6,s[2]+2.4); q=T0[2][2]+T0[2][3]*.68; add(X,q,click(),1.1); add(X,q,thump(),.9); add(X,q+.35,swoosh(.5),.5)
+    sirene(s[3]+.04,T0[3][1]-.1)
+    for k in range(4): add(X,s[4]+.05+k*1.25,bell(n(81),.5,8),.10)
+    add(X,s[5]+.05,glide(57,45,1.),.09); q=T0[5][2]+T0[5][3]*.5; add(X,q,click(),.8); add(X,q,bell(n(76),1.4,3),.09)
+    for i,m in enumerate((60,67,72,76)): add(X,s[6]+.05+i*.1,bell(n(m),2.6,1.6),.09,-.3+i*.2)
 elif reel=='rota-segura':
     def coracao(a,b,k=.85):
         for q in np.arange(a,b,k): add(X,q,thump(),.42); add(X,q+.2,thump(),.26)

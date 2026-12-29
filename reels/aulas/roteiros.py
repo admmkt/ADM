@@ -146,7 +146,7 @@ R.update({
  (4.,[('nina','Antes, e depois. Qual mudou mais?')]),
  (3.8,[('nina','Me conta nos comentários.')])]})
 
-# caso de uso do app Rota Segura do Goes (rascunho à espera de aprovação)
+# caso de uso do app Rota Segura do Goes
 PROF['rota-segura']='lia'
 R['rota-segura']=[
  (3.8,[('lia','Hoje a gravação acabou tarde. Vou a pé, é pertinho.')]),
@@ -158,7 +158,7 @@ R['rota-segura']=[
  (5.4,[('lia','Eu cadastrei os dois antes de precisar. Pra quem só recebe, é grátis.')]),
  (4.6,[('lia','E você? Quem vai receber o seu alerta?')])]
 
-# motorista de aplicativo (rascunho à espera de aprovação)
+# motorista de aplicativo
 PROF['rota-motorista']='teo'
 R['rota-motorista']=[
  (4.,[('teo','Última corrida da noite. Depois, casa.')]),

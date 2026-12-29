@@ -83,6 +83,14 @@ def rota(T,m):
     a.append(cena_rua(T[7],T[8],[L(0)],[('Quem recebe',0),('o seu alerta?',1)],fim='admmkt.github.io/rota-segura',ov=[('marca',),('aviso',AVISO,612,30,1.1)]))
     return a
 F['rota-segura']=rota
+PISCA=lambda t:(max(0,math.sin(t*7.5))**2,max(0,-math.sin(t*7.5))**2)
+def viatura(a,t,p):
+    """luz da rua com o giroflex vermelho e azul da polícia, fora de quadro"""
+    x,y=a['x'],a['y'];al=(x,y,8.2);r,b=PISCA(t);return rua(a,t,p)[:1]+[((x+9,y-7,9),al,300+900*b,5,'#4a78ff'),((x-9,y-3,9),al,60+800*r,5,'#ff3a30'),((x+6.5,y+6.5,14.5),(x,y,8),700+1100*b,2.2,'#5a86ff'),((x-6.5,y+6.5,13.5),(x,y,8),500+1100*r,2.2,'#ff5040')]
+def giroflex(K,I,p,t,q):
+    """clarão da viatura nas laterais"""
+    r,b=PISCA(t)
+    for x,k,c in((-60,r,(1.,.16,.12)),(K.W+60,b,(.2,.36,1.))):g=np.exp(-((K.X_-x)/300)**2-((K.Y_-900)/620)**2)*k*.42;I+=(255-np.clip(I,0,255))*g[...,None]*np.array(c,np.float32)
 def volante(a,t,p):
     x,y=a['x'],a['y'];al=(x,y,8.2);k=.5+.5*math.sin(t*2.1)
     return [((x-6,y-11,14.5),al,1500,2.6,'#ffe0b4'),((x+8,y-9,9),al,330+260*k,5,'#7fa0ff'),((x+6.5,y+6.5,13.5),(x,y,8),900+700*k,2.2,'#ffb45c'),((x-6.5,y+6.5,12.5),(x,y,8),800,2.2,'#6f93ff')]
@@ -102,6 +110,10 @@ def motorista(T,m):
     a.append(cena_carro(T[1],T[2],[('Mudou o destino.',0),('Algo errado.',1)],lambda t:S_((t-T[1]-.4)/2.2),medo=1.,olha=-7))
     a.append(cena_carro(T[2],T[3],[('Por cima do app',0),('de corrida.',1)],lambda t:1.,medo=1.,ov=[('fone','corrida',340,980,900,4,0.,((q,'corrida_toque'),(q+.35,'escura')))]))
     a.append(P(T[3],T[4],'producao',C(0,8.6,8.8),[A('dora',-1.95,0,0,sirene,olha=7,sob=.5,medo=1.2)],[('Carro, cor e placa',0),('no alerta.',1)],ov=[('fone','alarme_teo',740,1000,880,4)]))
-    a.append(P(T[4],T[8],'producao',C(0,8.6,8.8),[A('dora',-1.95,0,0)],None)) # o resto entra depois da aprovação
+    casa=lambda i,tit,ov,**k:P(T[i],T[i+1],'producao',C(0,8.6,8.8),[A('dora',-1.95,0,0,olha=7,**k)],tit,ov=ov)
+    a.append(casa(4,[('O carro dele,',0),('ao vivo.',1)],[('fone','mapa0',740,1000,880,3,0.,((1.2,'mapa1'),(2.5,'mapa2'),(3.8,'mapa3')))],sob=.3,medo=.9))
+    a.append(casa(5,[('Celular desligado?',0),('Fica o último ponto.',1)],[('fone','mapa2',740,1000,880,3,0.,((pal(5,.5)-T[5],'historico'),))],sob=.2,medo=.9))
+    a.append(cena_rua(T[6],T[7],[A('teo',-1.9,0,0,viatura,amb=.32,emi=.012,olha=6),A('dora',2.1,.2,0,viatura,amb=.32,emi=.012,olha=-6)],[('Encontrado.',0),('Está bem.',1)],C(0,8.0,10.4,D=26,alt=8.6),frente=giroflex))
+    a.append(cena_carro(T[7],T[8],[('Cadastre o carro',0),('e os contatos.',1)],fim='admmkt.github.io/rota-segura',ov=[('fone','veiculo',290,1085,720,3,.3),('marca',),('aviso',AVISO,612,30,1.1)]))
     return a
 F['rota-motorista']=motorista
