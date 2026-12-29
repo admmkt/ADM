@@ -10,6 +10,16 @@ Editor de código com terminal para o celular. A mesma tela funciona em dois mod
 | tkinter, turtle, pygame | não | sim, a janela aparece no app |
 | git, npm, apt/pkg | não | sim |
 
+## Professor de Python
+
+Toque em **Aprender** (ou digite `professor`) para abrir um curso do zero: 9 unidades, 27 lições curtas e 9 projetos.
+Os exercícios que você erra voltam para revisão nos dias seguintes. O progresso fica no arquivo `.professor.json`.
+O conteúdo está em `curso.js`. Depois de mudar algo nele, confira com:
+
+```sh
+cd terminal && node -p "JSON.stringify(require('./curso.js'))" | python3 testes/curso.py
+```
+
 ## Android: tudo no próprio celular
 
 1. Instale o [Termux pelo F-Droid](https://f-droid.org/packages/com.termux/).

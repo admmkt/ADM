@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <title>Terminal de bolso</title>
-<meta name="description" content="Editor de código com terminal para celular, em português, parecido com o VS Code. A pessoa cria arquivos, edita em abas, digita comandos de shell e roda JavaScript, Python e páginas HTML no próprio navegador, com bibliotecas Python por pip. Visual escuro com barra azul, explorador de arquivos e teclas extras. Também: mobile IDE, code editor, terminal app, playground.">
+<meta name="description" content="Editor de código com terminal para celular, em português, parecido com o VS Code. A pessoa cria arquivos, edita em abas, digita comandos de shell e roda JavaScript, Python e páginas HTML no próprio navegador, com bibliotecas Python por pip. Traz um professor de Python com lições curtas, pontos, ofensiva diária e revisão, no estilo Duolingo. Visual escuro com barra azul, explorador de arquivos e teclas extras. Também: mobile IDE, code editor, terminal app, playground.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#181818">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="lib/editor.css">
+<link rel="stylesheet" href="professor.css">
 <style>
 :root{color-scheme:dark;--bg:#1e1e1e;--chrome:#181818;--line:#333;--ink:#d8d8d8;--dim:#a0a0a0;--blue:#0a6fc2;--fs:14px;--mono:"JetBrains Mono",ui-monospace,Menlo,"Roboto Mono",Consolas,monospace}
 *{box-sizing:border-box;min-width:0}
@@ -78,13 +79,16 @@ dialog p{margin:0 0 12px;overflow-wrap:anywhere}#dv{width:100%;font-size:16px;pa
 <div id="app">
 <header><button id="nav" aria-label="Abrir arquivos"><svg><use href="#i-menu"/></svg></button><div id="tabs"></div><button id="run">Rodar</button><button id="more" aria-label="Mais opções"><svg><use href="#i-dots"/></svg></button></header>
 <main><div id="ed"><div id="cm"></div><div id="empty"><span>Nenhum arquivo aberto</span><button class="pri" id="enew">Criar arquivo</button></div></div><div id="view" hidden></div>
-<div id="grip"><b>Terminal</b><span id="prog" role="status"></span><button id="scr" hidden>Tela</button><button id="clr">Limpar</button></div>
+<div id="grip"><b>Terminal</b><span id="prog" role="status"></span><button id="learn">Aprender</button><button id="scr" hidden>Tela</button><button id="clr">Limpar</button></div>
 <div id="term"><div id="xt" hidden></div><pre id="out"></pre><form id="cmd"><label id="ps" for="in">~ $ </label><input id="in" aria-label="Comando" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"></form></div></main>
 <div id="keys"></div><footer><span id="s1"></span><span id="s2"></span><span id="s3"></span></footer></div>
 <div id="shade" hidden></div>
-<aside><div class="bar"><h1>Arquivos</h1><button id="nf" aria-label="Novo arquivo"><svg><use href="#i-file"/></svg></button><button id="nd" aria-label="Nova pasta"><svg><use href="#i-dir"/></svg></button><button id="imp" aria-label="Importar arquivos"><svg><use href="#i-up"/></svg></button></div><div id="tree"></div></aside>
+<aside><div class="bar"><h1>Arquivos</h1><button id="nf" aria-label="Novo arquivo"><svg><use href="#i-file"/></svg></button><button id="nd" aria-label="Nova pasta"><svg><use href="#i-dir"/></svg></button><button id="imp" aria-label="Importar arquivos"><svg><use href="#i-up"/></svg></button></div><div id="tree"></div><button id="learn2"><b>Professor de Python</b><span id="lbadge"></span></button></aside>
 <input type="file" id="pick" multiple hidden>
 <dialog id="dlg"><form method="dialog"><p id="dt"></p><input id="dv" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-labelledby="dt"><div id="db"></div></form></dialog>
 <script src="lib/editor.js"></script>
+<div id="prof" hidden></div>
+<script src="curso.js"></script>
+<script src="professor.js"></script>
 <script src="app.js"></script>
 </body></html>

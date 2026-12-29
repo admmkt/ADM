@@ -1,7 +1,7 @@
 // Rede primeiro para os arquivos do app, cache primeiro para o Python; assim abre sem internet.
-const C = 'terminal-v1';
-self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'app.js', 'lib/editor.js', 'lib/editor.css', 'manifest.webmanifest', 'icon-192.png'])).then(() => skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(clients.claim()));
+const C = 'terminal-v2';
+self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'app.js', 'curso.js', 'professor.js', 'professor.css', 'lib/editor.js', 'lib/editor.css', 'manifest.webmanifest', 'icon-192.png'])).then(() => skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('terminal-') && n !== C).map(n => caches.delete(n)))).then(() => clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), py = u.href.startsWith('https://cdn.jsdelivr.net/pyodide/');
   if (e.request.method !== 'GET' || (!py && u.origin !== location.origin) || /^\/(api|ws)\//.test(u.pathname)) return;

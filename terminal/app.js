@@ -70,12 +70,13 @@ const shut = new Set();
 function tree() {
   const rows = [];
   const walk = (d, k) => { for (const [n, dir] of entries(d)) {
+    if (n === '.professor.json') continue;
     const p = d ? d + '/' + n : n, b = el('button', { textContent: n, className: dir ? 'dir' + (shut.has(p) ? ' shut' : '') : '', onclick: () => { if (dir) { shut.has(p) ? shut.delete(p) : shut.add(p); tree(); } else { open(p); nav(false); } } });
     b.style.paddingLeft = 16 + k * 16 + 'px';
     rows.push(el('div', { className: 'row' + (p === ui.cur ? ' on' : '') }, b, el('button', { textContent: '⋯', ariaLabel: 'Opções de ' + n, onclick: () => fileMenu(p, dir) })));
     if (dir && !shut.has(p)) walk(p, k + 1);
   } };
-  walk('', 0); $('tree').replaceChildren(...rows);
+  walk('', 0); window.professor?.badge(); $('tree').replaceChildren(...rows);
 }
 
 /* ---------- janelas ---------- */
@@ -254,8 +255,10 @@ class In(io.TextIOBase):
         if self.eof: return ''
         raise Need()
     def read(self, n=-1): return ''.join(iter(self.readline, ''))
+calado = False
 def _input(p=''):
-    sys.stdout.write(str(p)); s = sys.stdin.readline()
+    if not calado: sys.stdout.write(str(p))
+    s = sys.stdin.readline()
     if not s: raise EOFError('sem entrada para ler')
     return s[:-1]
 builtins.input = _input
@@ -270,7 +273,8 @@ def reset(cwd):
         if (getattr(m, '__file__', None) or '').startswith(R): del sys.modules[k]
     os.chdir(R + ('/' + cwd if cwd else ''))
 def run(j):
-    j = json.loads(j); reset(j['cwd']); sys.stdout, sys.stderr, sys.stdin = W(0), W(1), In()
+    global calado
+    j = json.loads(j); calado = j.get('calado', False); reset(j['cwd']); sys.stdout, sys.stderr, sys.stdin = W(0), W(1), In()
     sys.stdin.q = j['inputs']; sys.stdin.eof = j['eof']; random.seed(j['seed']); keep = sys.path[:]
     try:
         if j.get('code') is not None:
@@ -456,6 +460,7 @@ const CMDS = {
   python: ['[arquivo]', 'roda Python; sozinho, abre o modo interativo', (a, io) => { if (a[0] === '--version' || a[0] === '-V') return io.out('Python 3.12 (Pyodide 0.27.7)\n'); if (a[0] === '-c') return exec('py', { main: '', code: a[1] ?? '', args: a.slice(2) }, io); if (!a[0]) return io.in != null ? exec('py', { main: '', code: io.in, args: [] }, { ...io, in: '' }) : pyRepl(io); getf(a[0]); return exec('py', { main: norm(a[0]), args: a.slice(1) }, io); }],
   node: ['arquivo', 'roda JavaScript (ou node -e "código")', (a, io) => { let main, code; if (a[0] === '-e') { main = (cwd ? cwd + '/' : '') + 'comando'; code = a[1] ?? ''; a = a.slice(1); } else { if (!a[0]) throw 'use: node arquivo.js  ou  node -e "console.log(1)"'; code = getf(a[0]); main = norm(a[0]); } if (/^\s*(import\s[^(]*from\s|import\s*['"]|export\s)/m.test(code)) throw 'import e export não funcionam aqui; use require() e module.exports'; return exec('js', { main, code, args: a.slice(1) }, io); }],
   pip: ['install nome', 'instala bibliotecas Python', pip],
+  professor: ['', 'abre o curso de Python', () => { window.professor.open(); }],
   linux: ['', 'como usar tkinter e um Linux completo', (a, io) => io.out(LINUX)],
   ver: ['pagina.html', 'abre a prévia da página', a => { getf(a[0] || ''); preview(norm(a[0])); }],
   sh: ['script.sh', 'roda um script de comandos', async (a, io) => { if ((io.depth || 0) > 20) throw 'scripts chamando scripts demais'; const old = env; env = { ...env, 0: a[0] }; a.slice(1).forEach((x, i) => { env[i + 1] = x; }); let c = 0; try { for (const l of lines(getf(a[0] || ''))) { c = await line(l, { ...io, depth: (io.depth || 0) + 1 }); if (c === 130 || running?.stop) return 130; } } finally { env = old; } return c; }],
@@ -572,7 +577,7 @@ function layout() {
 $('ed').addEventListener('focusin', () => { focus = 'e'; layout(); }); $('in').addEventListener('focus', () => { focus = 't'; layout(); $('term').scrollTop = 1e9; });
 document.addEventListener('focusout', () => setTimeout(layout, 60));
 window.visualViewport?.addEventListener('resize', () => { layout(); scrollTo(0, 0); }); addEventListener('resize', layout);
-$('grip').onpointerdown = e => { if (e.target.id === 'clr') return; const g = $('grip'), m = document.querySelector('main').getBoundingClientRect(); g.setPointerCapture(e.pointerId); g.onpointermove = v => { ui.th = Math.max(12, Math.min(86, (m.bottom - v.clientY - 22) / m.height * 100)); layout(); }; g.onpointerup = g.onpointercancel = () => { g.onpointermove = null; touchSave(); }; };
+$('grip').onpointerdown = e => { if (e.target.closest('button')) return; const g = $('grip'), m = document.querySelector('main').getBoundingClientRect(); g.setPointerCapture(e.pointerId); g.onpointermove = v => { ui.th = Math.max(12, Math.min(86, (m.bottom - v.clientY - 22) / m.height * 100)); layout(); }; g.onpointerup = g.onpointercancel = () => { g.onpointermove = null; touchSave(); }; };
 $('clr').onclick = () => wipe();
 $('run').onclick = () => running ? stop() : runCur();
 $('nav').onclick = () => nav(!document.body.classList.contains('nav')); $('shade').onclick = () => nav(false);
@@ -649,19 +654,41 @@ async function start(d) {
   if (s?.files) { files = s.files; Object.assign(ui, s.ui); } else for (const p in SAMPLES) files[p] = { x: SAMPLES[p], t: 0 };
   ui.tabs = ui.tabs.filter(live); const c = live(ui.cur) ? ui.cur : ui.tabs[0]; ui.cur = null; layout();
   if (c) open(c); else { $('empty').hidden = false; bars(); }
-  print('Toque em Rodar para executar o arquivo aberto.\nDigite \x1b[36majuda\x1b[0m para ver os comandos.\n\n'); submit('ls').then(() => { if (!s) { ui.hist = []; } });
+  print('Toque em Rodar para executar o arquivo aberto.\nToque em Aprender para o curso de Python.\nDigite \x1b[36majuda\x1b[0m para ver os comandos.\n\n'); submit('ls').then(() => { if (!s) { ui.hist = []; } });
   connect().catch(() => {});
+  arrive();
   if ('serviceWorker' in navigator && !window.hospedeiro) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+const arrive = () => { window.professor.badge(); if (location.hash === '#aprender') window.professor.open(); };
 async function begin(st) {
   try { Object.assign(ui, { tabs: [], cur: null }, JSON.parse(localStorage.getItem(KEY + '-linux'))?.ui); } catch {}
   const want = ui.cur; ui.cur = null; files = {}; layout();
   try { await linux(st); } catch (e) { return void ask('Não consegui abrir o modo Linux: ' + (e.message || e)); }
   ui.tabs = ui.tabs.filter(live); if (!ui.tabs.length) ui.tabs = paths().filter(p => /\.(py|js|html)$/.test(p)).slice(0, 3);
-  const c = live(want) ? want : ui.tabs[0]; if (c) open(c); else { $('empty').hidden = false; bars(); } layout();
+  const c = live(want) ? want : ui.tabs[0]; if (c) open(c); else { $('empty').hidden = false; bars(); } layout(); arrive();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 $('scr').onclick = () => real.rfb ? open(ui.cur && live(ui.cur) ? ui.cur : ui.tabs[0] || paths()[0]) : real.screen();
+/* ---------- o que o Professor usa ---------- */
+let warm = null;
+window.bolso = {
+  read: p => live(p) ? files[p].x : null, write: (p, x) => put(p, x), save: flush, code: CodeMirror, ask, linux: () => !!real,
+  edit(p, x) { if (!live(p)) put(p, x); open(p); nav(false); layout(); },
+  /* roda Python sem perguntas na tela; devolve { out, err, slow, fatal } */
+  async py(code, inputs = [], note) {
+    if (running && !real) stop();
+    while (running) await new Promise(r => setTimeout(r, 40));
+    running = {}; runBtn(); prompt$();
+    const go = async (c, i, ms) => { let out = ''; const job = { code: c, args: [], inputs: i, eof: true, calado: true, files: {}, cwd: '', env: {}, seed: 7, skip: 0 }; const t = ms && setTimeout(() => running?.kill?.(), ms); const r = await talk(python(), job, s => { if (out.length < 20000) out += s; }); clearTimeout(t); return { r, out }; };
+    try {
+      if (!pyw || warm !== pyw) { const tick = setInterval(() => note?.($('prog').textContent), 200); const w = await go('', []); clearInterval(tick); if (w.r.fatal || w.r.killed) { pyw?.terminate(); pyw = null; return { out: '', err: '', fatal: w.r.fatal || 'interrompido' }; } warm = pyw; note?.(''); }
+      const { r, out } = await go(code, inputs, 6000); if (r.fatal) { pyw?.terminate(); pyw = null; }
+      const err = [...out.matchAll(/\x1b\[31m([\s\S]*?)\x1b\[0m/g)].map(m => m[1]).join('');
+      return { out: out.replace(/\x1b\[31m[\s\S]*?\x1b\[0m/g, '').replace(/\x1b\[[\d;]*m/g, ''), err, slow: !!r.killed, fatal: r.fatal };
+    } finally { running = null; runBtn(); prompt$(); }
+  }
+};
+$('learn').onclick = $('learn2').onclick = () => { nav(false); window.professor.open(); };
 const hot = window.hospedeiro?.hot; hot?.snapshot?.(() => ({ files, ui }));
 if (hot?.ready) hot.ready(start); else start(hot?.data);
 }
