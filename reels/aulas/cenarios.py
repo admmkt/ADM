@@ -209,6 +209,21 @@ def x_corredor(p):
     marca('letreiro',k)
     for o in list(sc.collection.objects)[k:]:o.visible_shadow=False;o.visible_diffuse=False
     k=_n();cx((0,-9,8),(5.4,2,30),relevo('#2b2730',.7,.6,.8));sc.collection.objects[-1].visible_shadow=False;sc.collection.objects[-1].visible_diffuse=False;marca('coluna',k)
+def x_rua(p):
+    """rua estreita à noite, molhada, com postes e janelas acesas (o vulto entra na montagem, em rota.py)"""
+    mundo(.16);ceu('#1b2540','#070a14','#121a30',y=170,estrelas=40);cx((0,60,-.1),(60,240,.2),relevo('#23262d',.22,.35,.5,verniz=.9))
+    for s in(-1,1):
+        cx((s*8.6,60,.12),(4.,240,.34),relevo('#4a4a50',.7,.4,.7));P_=[('#5a3f3a',18),('#3f4657',24),('#54483a',16),('#3b3f4c',27),('#5b4540',20),('#404759',25)]
+        for i,(c,h) in enumerate(P_ if s<0 else P_[::-1]):
+            y=5+i*15;w=s*(10.6+3);cx((w,y,h/2),(6,14.6,h),relevo(c,.8,.6,.5));cx((s*10.55,y,h),(.6,14.9,.6),PR);f=s*10.56
+            for j in range(3):
+                for z in np.arange(8.5,h-2,5.6):
+                    on=(i*7+j*3+int(z))%5<2;yj=y-4.6+j*4.6;cx((f,yj,z),(.14,2.3,3.1),relevo('#1c1a1f',.6,.2,1));cx((f-s*.05,yj,z),(.14,1.9,2.7),LZ(.85,'#ffc98a') if on else mat('#101725',.12));cx((f-s*.09,yj,z),(.1,.12,2.7),PR);cx((f-s*.2,yj,z-1.7),(.6,2.7,.18),PA)
+            cx((f,y-3,3.),(.2,3.,6.),relevo('#3a2a22',.6,.4,1));cx((f,y+3,3.2),(.2,5.,4.6),relevo('#2b2e35',.45,.6,3.));cx((f-s*.6,y+3,5.9),(1.6,5.4,.16),relevo('#7a3a30' if i%2 else '#2f5a4c',.7,.3,1),ry=s*.3)
+    for i,y in enumerate((13,34,58,84)):
+        s=1 if i%2 else -1;x=s*7.3;cil((x,y,0),(x,y,17),.14,PR,.09);cil((x,y,0),(x,y,1.2),.3,PR,.2);cil((x,y,17),(x-s*2.4,y,17.5),.09,PR);cx((x-s*2.7,y,17.4),(1.5,.6,.22),PR);cx((x-s*2.7,y,17.25),(1.2,.46,.1),LZ(3.2,'#ffc070'));area((x-s*2.7,y,17.),(x-s*3.2,y,0),2600 if i<2 else 3800,1.4,'#ffb765')
+    area((-8,-13,15),(0,4,4),1100,5,'#ffe0b4');area((9,-6,12),(0,14,5),700,6,'#7f9cff')
+    cx((0,150,14),(70,3,28),relevo('#10141f',.9,.2,.5))
 def x_verde(p):
     c=p.get('pano','#1fae45');mundo(.8);area((-9,-13,14),(0,2,7),2300,7,'#ffffff');area((9,-13,14),(0,2,7),1900,7,'#ffffff');area((0,2,17),(0,8,6),1300,8,'#ffffff');cx((0,0,-.12),(90,60,.2),relevo('#2a282e',.3,.1,.5,verniz=.6));cx((0,14,14),(90,.4,40),relevo('#3a3742',.8,.5,.62,'tijolo'))
     rg=p.get('vinco',0);nx,nz=160,90;v=[];f=[];r=np.random.default_rng(3);fs=[(r.uniform(.8,3.),r.uniform(-1.2,1.2),r.uniform(0,6)) for _ in range(7)]

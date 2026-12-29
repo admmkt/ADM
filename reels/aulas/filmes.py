@@ -28,5 +28,5 @@ def quatro_luzes(T,m):
     return L
 F['quatro-luzes']=quatro_luzes
 import importlib
-for _m in('leva1','leva2','leva3'):
+for _m in('leva1','leva2','leva3','rota'):
     if os.path.exists(f'{AQUI}/{_m}.py'):importlib.import_module(_m)

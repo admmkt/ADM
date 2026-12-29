@@ -145,3 +145,15 @@ R.update({
  (3.6,[('nina','Desfoque de movimento. Agora parece cinema.')]),
  (4.,[('nina','Antes, e depois. Qual mudou mais?')]),
  (3.8,[('nina','Me conta nos comentários.')])]})
+
+# caso de uso do app Rota Segura do Goes (rascunho à espera de aprovação)
+PROF['rota-segura']='lia'
+R['rota-segura']=[
+ (3.8,[('lia','Hoje a gravação acabou tarde. Vou a pé, é pertinho.')]),
+ (3.8,[('lia','Peraí... tem alguém me seguindo.')]),
+ (4.2,[('lia','Um toque no botão, e a tela escurece.')]),
+ (4.6,[('caio','Estava no silencioso, e tocou! É a Lia!')]),
+ (5.4,[('caio','Olha: ela está aqui, ao vivo no mapa.'),('bento','Vai. Eu ligo pro cento e noventa.')]),
+ (4.6,[('caio','Lia! A gente está aqui.'),('lia','Vocês me acharam.')]),
+ (5.4,[('lia','Eu cadastrei os dois antes de precisar. Pra quem só recebe, é grátis.')]),
+ (4.6,[('lia','E você? Quem vai receber o seu alerta?')])]

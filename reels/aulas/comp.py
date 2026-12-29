@@ -2,6 +2,7 @@
 uso: comp.py reel pasta_dos_quadros saida.mp4|pasta [t1,t2,... para amostras PNG]"""
 import sys,os,json,math,subprocess,functools,numpy as np,cv2
 from filmes import filme;from textos import *;import efeitos
+if sys.argv[1]=='rota-segura':AMB=(110,245,42)   # verde do Rota Segura nos destaques
 reel,dq,sai=sys.argv[1:4];AM=[float(x) for x in sys.argv[4].split(',')] if len(sys.argv)>4 and sys.argv[4][0]!='@' else None
 planos,m=filme(reel);meta=json.load(open(dq+'/meta-atores.json'));MG=meta['marg'];W,H,FPS=1080,1920,30;cv2.setNumThreads(1);LINHA_=[p for p in planos if not p.get('banco')];BANCO={p['nome']:p for p in planos if p.get('nome')};DUR=LINHA_[-1]['t1']
 ease=lambda x:(lambda x:x*x*(3-2*x))(min(1,max(0,x)));sai3=lambda x:1-(1-min(1,max(0,x)))**3
@@ -112,7 +113,7 @@ def titulo(I,ls,t,t0,y=190,mx=112):
         u=(t-t0-.06-.13*i)/.32
         if u<=0:continue
         a=linha(s,'h',tam,AMB if c else PAPEL);k=sai3(u);cola(I,a,30,y+i*tam*1.06+(1-k)*46,min(1,u*2.2))
-CORES={'teo':(120,196,255),'caio':AMB,'bento':(111,214,192),'lia':(255,150,170),'nina':(178,160,255),'dora':(255,154,90)};FUNC={'teo':'câmera','caio':'direção','bento':'som','lia':'luz','nina':'edição','dora':'produção'};NOME={'teo':'TÉO','nina':'CLARA'}
+CORES={'teo':(120,196,255),'caio':(255,176,0),'bento':(111,214,192),'lia':(255,150,170),'nina':(178,160,255),'dora':(255,154,90)};FUNC={'teo':'câmera','caio':'direção','bento':'som','lia':'luz','nina':'edição','dora':'produção'};NOME={'teo':'TÉO','nina':'CLARA'}
 def legenda(I,t):
     for f in m['falas']:
         if f['a']-.05<=t<f['a']+f['d']+.12:
@@ -123,7 +124,7 @@ def legenda(I,t):
                     tm=62
                     while larg(x,'h',tm)>860:tm-=2
                     A_=linha(x,'h',tm,(255,255,255),4);k=sai3((t-a)/.12);cola(I,A_,(W-A_.shape[1])/2,1500+(1-k)*14,min(1,.3+k));
-                    q=f['q'];s=f'{NOME.get(q,q.upper())} · {FUNC[q]}';B=linha(s,'mb',32,CORES[q]);cola(I,B,(W-B.shape[1])/2,1450,min(1,(t-f['a']+.05)/.15));return
+                    q=f['q'];s=NOME.get(q,q.upper())+('' if reel=='rota-segura' else f' · {FUNC[q]}');B=linha(s,'mb',32,CORES[q]);cola(I,B,(W-B.shape[1])/2,1450,min(1,(t-f['a']+.05)/.15));return
                 a=b
 def desenha(t):
     p=next(p for p in LINHA_ if t<p['t1']-1e-6 or p is LINHA_[-1]);I=p['tela'](sys.modules[__name__],p,t) if p.get('tela') else cena3d(p,t);I=acaba(I,p,t);I*=TOPO

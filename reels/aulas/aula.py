@@ -23,7 +23,7 @@ def acende(q):
         area(p,al,e,s,c);luzes.append(sc.collection.objects[-1])
 def ator(a):
     k=(a['q'],a.get('roupa'),bool(a.get('sumir')),a.get('relevo',1.))
-    if k not in atores:atores[k]=Ator(a['q'],malhas,roupa=k[1],sumir=k[2],relevo=k[3])
+    if k not in atores:atores[k]=Ator(a['q'],malhas,roupa=k[1],sumir=k[2],relevo=k[3]) if os.listdir(malhas) else __import__('duble').Duble(a['q'])   # sem as malhas antigas: dublê com a arte do rig
     return atores[k]
 rnd=lambda n:(math.sin(n*127.1+11.7)*43758.5453)%1
 def atua(a,p,t):

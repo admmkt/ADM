@@ -9,7 +9,7 @@ ROSTO=dict( # olho (centro x, y, alto, baixo, canto de dentro, canto de fora), b
  lia=((27,121,106,134,13,42),(26,157,167),197),nina=((27,132,117.6,145.5,13,42),(24,169,179),208),dora=((28,184,169,198.6,14,43),(27,222,231.5),270))
 EIXO_X=dict(teo=.5,caio=.25,bento=.55,lia=.45,nina=.45,dora=.5) # centro do corpo na arte, em unidades do cenário
 FEM=('lia','nina','dora');XM=340;U=2.
-NEUTRA=dict(esq=(0,0,0),dir=(0,0,0),bacia=(0,0,0),tronco=0.,resp=0.,cabeca=0.,vira=0.,acena=0.,perfil=0.,pe_e=(0,0,0),pe_d=(0,0,0),abre=.5,pisca=0.,olhar=(0,0),sob=0.,boca=0.,larga=.5,ossos=0.)
+NEUTRA=dict(esq=(0,0,0),dir=(0,0,0),bacia=(0,0,0),tronco=0.,resp=0.,cabeca=0.,vira=0.,acena=0.,perfil=0.,pe_e=(0,0,0),pe_d=(0,0,0),abre=.5,pisca=0.,olhar=(0,0),sob=0.,boca=0.,larga=.5,medo=0.,ossos=0.)
 def rot(a):a=np.radians(a);return np.array([[np.cos(a),-np.sin(a)],[np.sin(a),np.cos(a)]])
 def gira(c,a,t=(0,0),s=(1,1)): # transformação 2x3 em volta de c
     R=rot(a)@np.diag(s);c=np.array(c,float);return np.c_[R,c+np.array(t,float)-R@c]
@@ -94,6 +94,9 @@ def face(q,T,p):
     # virar e acenar: os traços deslizam dentro do contorno do rosto
     if p['vira'] or p['acena']:my=(ey+b1)/2-4;k=np.exp(-(np.abs(X)/52)**4-(np.abs(Y-my)/50)**4);dx-=p['vira']*k*(1-.25*(X/52)**2);dy-=p['acena']*k
     fx=-dx.copy();fy=-dy.copy()
+    if p.get('medo'): # medo: os cantos da boca descem e as sobrancelhas sobem no meio
+        s=p['medo'];xm=X-p['vira']*.96;k=np.exp(-(np.abs(xm)/44)**6-((Y-p['acena']*.97-(b0+b1)/2)/19)**4);v=np.clip(np.abs(xm)/bw,0,1.25)**2;dy-=s*k*(15*v-5);b0+=10*s;b1-=5*s;bw*=1-.22*s*(boca>.04)
+        for sg in(-1,1):k=np.exp(-((X-sg*ex)/21)**4-((Y-(et-15))/9)**4);dy+=s*k*(2+4.5*np.clip((ex-np.abs(X))/13,-1,1))
     for sg in(-1,1):
         if p['sob']:k=np.exp(-((X-sg*ex)/21)**4-((Y-(et-15))/9)**4);dy+=p['sob']*3.4*k*(1 if p['sob']>-.3 else 1.25+.95*np.clip((ex-np.abs(X))/13,-1,1))
         if any(p['olhar']):r=((X-sg*(ei+eo-3)/2)/((eo-ei)/2-1))**2+((Y-(et+eb)/2-1)/((eb-et)/2))**2;k=np.clip(1-r**1.6,0,1)**.7;dx-=p['olhar'][0]*3.4*k;dy-=p['olhar'][1]*2.4*k
