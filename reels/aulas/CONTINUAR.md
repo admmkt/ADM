@@ -22,3 +22,7 @@ Os recortes e as vozes estão na página privada "Elenco Pires Film" (`recortes/
 6. Copiar o final para `$TRAB/ok/` e rodar `ferramentas/conf.py` (folha de contato, quadros parados, volume), `ferramentas/boca.py` (sincronia) e `ferramentas/ouve.py` (transcrição das falas).
 
 Rodar trabalhos longos com `setsid nohup`. Cada reel de 35 s leva cerca de 15 min para atores e montagem, fora o cenário e as vozes.
+
+## Vídeos do app Rota Segura (`rota-segura`, `rota-motorista`)
+Decupagem, celulares e vultos em `rota.py`; telas do app em `telas/` (`node telas/gera.js pasta_das_fontes logo.svg`, medidas e textos do aplicativo 1.4.3). `medo=` no ator baixa os cantos da boca e franze a testa. Sem as malhas antigas, `duble.py` faz a sombra e o reflexo.
+As vozes ficam cerca de 4x mais lentas se o Blender rodar junto: gravar primeiro, filmar depois.
