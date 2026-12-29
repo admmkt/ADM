@@ -89,7 +89,7 @@ elif reel=='foco-segredo':
 elif reel=='rota-motorista':
     def coracao(a,b,k=.85):
         for q in np.arange(a,b,k): add(X,q,thump(),.42); add(X,q+.2,thump(),.26)
-    def sirene(t0,d,g=1): t=T(d); f=900+420*np.sin(2*np.pi*1.6*t-np.pi/2); ph=2*np.pi*np.cumsum(f)/SR; add(X,t0,(np.sin(ph)+.35*np.sin(3*ph)+.2*np.sin(5*ph))*np.minimum(1,t*30)*np.clip((d-t)/.08,0,1),.13*g)
+    def sirene(t0,d,g=1): t=T(d); f=900+420*np.sin(2*np.pi*1.6*t-np.pi/2); ph=2*np.pi*np.cumsum(f)/SR; add(X,t0,(np.sin(ph)+.35*np.sin(3*ph)+.2*np.sin(5*ph))*np.minimum(1,t*30)*np.clip((d-t)/.08,0,1)*np.interp(t0+t,[v for x in T0 for v in(x[2]-.1,x[2],x[2]+x[3],x[2]+x[3]+.15)],[1,.2,.2,1]*len(T0)),.13*g)   # a sirene baixa enquanto alguém fala
     def carro(t0,d,g=1): t=T(d); add(X,t0,(np.sin(2*np.pi*46*t+.5*np.sin(2*np.pi*2*t))+.5*np.sin(2*np.pi*92*t)+lp(rng.normal(size=len(t)),60)*1.6)*np.minimum(1,t*3)*np.clip((d-t)/.25,0,1),.07*g)
     carro(0,s[3]); carro(s[7],T0[7][1],.7); add(X,s[1]+.3,glide(40,46,3.6),.10); coracao(s[1]+.6,s[2]+2.4); q=T0[2][2]+T0[2][3]*.68; add(X,q,click(),1.1); add(X,q,thump(),.9); add(X,q+.35,swoosh(.5),.5)
     sirene(s[3]+.04,T0[3][1]-.1)
@@ -99,7 +99,7 @@ elif reel=='rota-motorista':
 elif reel=='rota-segura':
     def coracao(a,b,k=.85):
         for q in np.arange(a,b,k): add(X,q,thump(),.42); add(X,q+.2,thump(),.26)
-    def sirene(t0,d,g=1): t=T(d); f=900+420*np.sin(2*np.pi*1.6*t-np.pi/2); ph=2*np.pi*np.cumsum(f)/SR; add(X,t0,(np.sin(ph)+.35*np.sin(3*ph)+.2*np.sin(5*ph))*np.minimum(1,t*30)*np.clip((d-t)/.08,0,1),.13*g)
+    def sirene(t0,d,g=1): t=T(d); f=900+420*np.sin(2*np.pi*1.6*t-np.pi/2); ph=2*np.pi*np.cumsum(f)/SR; add(X,t0,(np.sin(ph)+.35*np.sin(3*ph)+.2*np.sin(5*ph))*np.minimum(1,t*30)*np.clip((d-t)/.08,0,1)*np.interp(t0+t,[v for x in T0 for v in(x[2]-.1,x[2],x[2]+x[3],x[2]+x[3]+.15)],[1,.2,.2,1]*len(T0)),.13*g)   # a sirene baixa enquanto alguém fala
     for i,q in enumerate(np.arange(.27,s[1]-.1,.5435)): add(X,q,step(),.55,.15*(-1)**i)
     for i,q in enumerate(np.arange(s[1]+.2,s[2]+.9,.62)): add(X,q,step(),.32+.05*i,.55)
     add(X,s[1],glide(40,46,3.4),.09); coracao(s[1]+.6,s[2]+.9); q=T0[2][2]+T0[2][3]*.36; add(X,q,click(),1.1); add(X,q,thump(),.9); add(X,q+.35,swoosh(.5),.5)
