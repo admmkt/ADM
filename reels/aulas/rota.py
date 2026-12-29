@@ -65,7 +65,7 @@ def marca(K,I,p,t,t0):
     """marca do app, aviso e assinatura do fecho"""
     k=(t-t0-.7)/.35
     if k<=0:return
-    a=_marca();cola(I,a,60,462+(1-K.sai3(k))*30,min(1,k))
+    a=_marca();cola(I,a,60,484+(1-K.sai3(k))*30,min(1,k))
     A_=linha('PIRES','h',46,(255,176,0));B=linha('film_','h',46,PAPEL);w=A_.shape[1]+B.shape[1]-48;cola(I,A_,(K.W-w)/2,1672,min(1,k));cola(I,B,(K.W-w)/2+A_.shape[1]-48,1672,min(1,k))
 E.marca=marca
 AVISO=['Cena simulada. Precisa de internet','nos dois celulares. Emergência: 190.']
@@ -75,12 +75,12 @@ def rota(T,m):
     def anda(t,p):u=(t-p['t0'])/(p['t1']-p['t0']);return (0,0,3.4-6.8*u,1.03)
     a=[cena_rua(T[0],T[1],[L(0,anda=lambda t:t*.92,passo=1.)],[('Uma noite',0),('como outra.',1)],camf=anda,qa=lambda t,p:(0,0,0,1.),ov=[('aviso',['cena simulada'])])]
     a.append(cena_rua(T[1],T[2],[L(-1.3,olha=7,sob=.2,medo=1.,gestos=J)],[('Tem alguém',0),('me seguindo.',1)],vulto=lambda t:S_((t-T[1])/(T[2]-T[1]))*.8))
-    q=pal(2,.36)-T[2];a.append(cena_rua(T[2],T[3],[L(-1.9,olha=8,sob=.1,medo=.9,gestos=J)],[('Um toque.',0),('Só isso.',1)],vulto=lambda t:.8+.2*S_((t-T[2])/3),ov=[('fone','botao',735,980,900,-4,0.,((q,'toque'),(q+.35,'escura')))]))
+    q=pal(2,.36)-T[2];a.append(cena_rua(T[2],T[3],[L(-1.9,olha=8,sob=.1,medo=.9,gestos=J)],[('Um toque.',0),('Só isso.',1)],vulto=lambda t:.8+.2*S_((t-T[2])/3),ov=[('fone','botao',735,980,900,-4,0.,((q,'toque'),(q+.35,'escura'),(q+1.5,'enviando')))]))
     a.append(P(T[3],T[4],'direcao',C(0,8.6,8.4),[A('caio',-1.75,0,0,sirene,olha=7,sob=.5,medo=1.25)],[('No silencioso?',0),('Toca mesmo assim.',1)],ov=[('fone','alarme',735,1000,880,4)]))
-    a.append(P(T[4],T[5],'direcao',C(0,8.2,10.4),[A('caio',-2.75,0,6,olha=6,medo=.75),A('bento',2.6,-.2,-5,olha=-6,medo=.75)],[('Localização',0),('ao vivo.',1)],ov=[('fone','mapa0',540,960,800,0,0.,((1.2,'mapa1'),(2.4,'mapa2'),(3.6,'mapa3')))]))
+    a.append(P(T[4],T[5],'direcao',C(0,8.2,10.4),[A('caio',-2.75,0,6,olha=6,medo=.75),A('bento',2.6,-.2,-5,olha=-6,medo=.75)],[('Localização',0),('ao vivo.',1)],ov=[('fone','mapa0',540,980,700,0,0.,((1.2,'mapa1'),(2.4,'mapa2'),(3.6,'mapa3')))]))
     a.append(cena_rua(T[5],T[6],[L(0),A('caio',-3.45,.6,0,rua,amb=.32,emi=.012,olha=6),A('bento',3.6,.8,0,rua,amb=.32,emi=.012,olha=-6)],[('A ajuda',0),('chegou.',1)],C(0,8.0,12.6,D=26,alt=8.6)))
     a.append(cena_rua(T[6],T[7],[L(-1.75)],[('Cadastre antes',0),('de precisar.',1)],ov=[('fone','contatos',735,980,900,-3)]))
-    a.append(cena_rua(T[7],T[8],[L(0)],[('Quem recebe',0),('o seu alerta?',1)],fim='admmkt.github.io/rota-segura',ov=[('marca',),('aviso',AVISO,612,30,1.1)]))
+    a.append(cena_rua(T[7],T[8],[L(0)],[('Quem recebe',0),('o seu alerta?',1)],fim='admmkt.github.io/rota-segura',ov=[('marca',),('aviso',AVISO,640,30,1.1)]))
     return a
 F['rota-segura']=rota
 PISCA=lambda t:(max(0,math.sin(t*7.5))**2,max(0,-math.sin(t*7.5))**2)
@@ -114,6 +114,6 @@ def motorista(T,m):
     a.append(casa(4,[('O carro dele,',0),('ao vivo.',1)],[('fone','mapa0',740,1000,880,3,0.,((1.2,'mapa1'),(2.5,'mapa2'),(3.8,'mapa3')))],sob=.3,medo=.9))
     a.append(casa(5,[('Celular desligado?',0),('Fica o último ponto.',1)],[('fone','mapa2',740,1000,880,3,0.,((pal(5,.5)-T[5],'historico'),))],sob=.2,medo=.9))
     a.append(cena_rua(T[6],T[7],[A('teo',-1.9,0,0,viatura,amb=.32,emi=.012,olha=6),A('dora',2.1,.2,0,viatura,amb=.32,emi=.012,olha=-6)],[('Encontrado.',0),('Está bem.',1)],C(0,8.0,10.4,D=26,alt=8.6),frente=giroflex))
-    a.append(cena_carro(T[7],T[8],[('Cadastre o carro',0),('e os contatos.',1)],fim='admmkt.github.io/rota-segura',ov=[('fone','veiculo',290,1085,720,3,.3),('marca',),('aviso',AVISO,612,30,1.1)]))
+    a.append(cena_carro(T[7],T[8],[('Cadastre o carro',0),('e os contatos.',1)],fim='admmkt.github.io/rota-segura',ov=[('fone','veiculo',290,1095,700,3,.3),('marca',),('aviso',AVISO,640,30,1.1)]))
     return a
 F['rota-motorista']=motorista
