@@ -167,5 +167,5 @@ R['rota-motorista']=[
  (5.,[('dora','É o Téo! Já veio o carro, a cor e a placa.')]),
  (5.4,[('dora','Polícia? Eu estou vendo o carro dele, ao vivo no mapa.')]),
  (5.,[('dora','Desligaram o celular dele. Mas a última localização ficou salva.')]),
- (4.8,[('dora','Téo!'),('teo','Eu estou bem. Vocês me acharam.')]),
+ (4.8,[('dora','Téo! Você está bem?'),('teo','Eu estou bem. Vocês me acharam.')]),
  (5.,[('teo','Você dirige à noite? Cadastra o carro e os contatos antes de sair.')])]
