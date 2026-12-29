@@ -1,0 +1,27 @@
+// Elenco fixo dos vídeos da Pires Film. Fonte única: a página e os cartões leem daqui.
+const ELENCO=[
+{id:'caio',nome:'Caio',funcao:'Diretor',frase:'Por que a câmera está aí?',
+ quem:'Só aceita um plano quando alguém explica o motivo dele. Decide rápido, fala baixo e cruza os braços quando está pensando.',
+ fala:'Frases curtas, quase sempre uma pergunta.',mania:'Monta o quadro com os dedos no meio da conversa.',defeito:'Demora para dizer que gostou.',objeto:'A cadeira de direção, onde nunca senta.',luz:'Âmbar',cor:'#FFB000',
+ temas:'Ângulo, regra dos 180 graus, plano e enquadramento'},
+{id:'lia',nome:'Lia',funcao:'Diretora de fotografia',frase:'Apaga tudo. Agora acende uma.',
+ quem:'Enxerga a luz antes de enxergar a cena. É exigente, precisa e não disfarça quando algo a incomoda.',
+ fala:'Direta. Mostra em vez de explicar.',mania:'Confere no relógio a hora em que o sol vai baixar.',defeito:'Refaz a luz quando todos já iam embora.',objeto:'O refletor pequeno que ela carrega sozinha.',luz:'Branco quente',cor:'#FFE0B0',
+ temas:'Luz, cor, lente e sombra'},
+{id:'teo',nome:'Téo',funcao:'Assistente de câmera',frase:'Tá, mas e se eu mexer só nisso?',
+ quem:'O caçula da equipe. Faz a pergunta que o público faria, testa, erra na frente de todos e aprende antes do fim do vídeo.',
+ fala:'Rápido e animado, emenda uma dúvida na outra.',mania:'Cronometra tudo, até o café.',defeito:'Aperta o botão antes de ouvir o resto.',objeto:'A claquete.',luz:'Âmbar claro',cor:'#FFC861',
+ temas:'Foco, dolly zoom, paralaxe e celular'},
+{id:'bento',nome:'Bento',funcao:'Técnico de som',frase:'Escuta. Tem uma geladeira ligada.',
+ quem:'A calma do set. Fala pouco porque está ouvindo, e percebe o problema antes de todo mundo.',
+ fala:'Devagar, com pausas. O silêncio faz parte.',mania:'Para no meio da frase para ouvir um ruído.',defeito:'Esquece que os outros não ouviram o mesmo que ele.',objeto:'O microfone na vara.',luz:'Verde-água',cor:'#6FD6C0',
+ temas:'Som antes da imagem, ruído, silêncio e trilha'},
+{id:'nina',nome:'Clara',funcao:'Montadora',frase:'Esse plano tem dois segundos a mais.',
+ quem:'Resolve na ilha o que o set deixou pela metade. Irônica, rápida e sem apego a plano bonito que não conta nada.',
+ fala:'Seca e engraçada. Corta a frase dos outros.',mania:'Bate o dedo no ritmo do corte.',defeito:'Quer cortar até as conversas.',objeto:'O teclado com uma tecla âmbar: a do corte.',luz:'Violeta',cor:'#A795FF',
+ temas:'Ritmo, match cut, corte escondido e continuidade'},
+{id:'dora',nome:'Dora',funcao:'Produtora',frase:'Já resolvi. Qual é o próximo?',
+ quem:'Faz caber no dia e no orçamento. É o abraço e a bronca da equipe, e a única que sabe onde está tudo.',
+ fala:'Calorosa e objetiva. Fala com você como se já fosse da equipe.',mania:'Troca um papel do quadro enquanto conversa.',defeito:'Promete horário que só ela consegue cumprir.',objeto:'O quadro de planos da filmagem.',luz:'Laranja',cor:'#FF9A5A',
+ temas:'Bastidores, cronograma, locação e gravar com pouco'}];
+if(typeof module!=='undefined')module.exports=ELENCO;
