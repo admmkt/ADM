@@ -2,7 +2,7 @@
 Em um ator do plano: gestos=[(t, braço esquerdo, braço direito, {extras})] com t em segundos do reel; sem isso, os gestos saem da fala.
 anda=fase(t) em voltas e passo=força (1 anda, 2 corre): caminhada. perfil=-1..1: corpo e cabeça virados para o lado."""
 import math,numpy as np
-GESTO=dict(solto=(77,-6,4),cintura=(40,92,-25),aberta=(58,-72,-12),explica=(66,-108,-8),lado=(8,-12,4),cima=(-18,-60,0),junto=(64,112,6),peito=(66,118,-6),conta=(70,-140,0),acena=(62,-138,0),baixo=(56,-30,-8))
+GESTO=dict(solto=(77,-6,4),cintura=(40,92,-25),aberta=(58,-72,-12),explica=(66,-108,-8),lado=(8,-12,4),cima=(-18,-60,0),volante=(46,46,0),junto=(64,112,6),peito=(66,118,-6),conta=(70,-140,0),acena=(62,-138,0),baixo=(56,-30,-8))
 DESCANSO=dict(teo=('solto','solto'),caio=('peito','peito'),bento=('solto','solto'),lia=('solto','cintura'),nina=('cintura','solto'),dora=('cintura','cintura'))
 FALANDO=[('explica','solto'),('aberta','aberta'),('solto','explica'),('explica','explica'),('cintura','aberta'),('aberta','cintura')]
 rnd=lambda n:(math.sin(n*127.1+11.7)*43758.5453)%1

@@ -153,7 +153,19 @@ R['rota-segura']=[
  (3.8,[('lia','Peraí... tem alguém me seguindo.')]),
  (4.2,[('lia','Um toque no botão, e a tela escurece.')]),
  (4.6,[('caio','Estava no silencioso, e tocou! É a Lia!')]),
- (5.4,[('caio','Olha: ela está aqui, ao vivo no mapa.'),('bento','Vai. Eu ligo pro cento e noventa.')]),
+ (5.4,[('caio','Olha: ela está aqui, ao vivo no mapa.'),('bento','Vai. Eu ligo pro 190.')]),
  (4.6,[('caio','Lia! A gente está aqui.'),('lia','Vocês me acharam.')]),
  (5.4,[('lia','Eu cadastrei os dois antes de precisar. Pra quem só recebe, é grátis.')]),
  (4.6,[('lia','E você? Quem vai receber o seu alerta?')])]
+
+# motorista de aplicativo (rascunho à espera de aprovação)
+PROF['rota-motorista']='teo'
+R['rota-motorista']=[
+ (4.,[('teo','Última corrida da noite. Depois, casa.')]),
+ (4.4,[('teo','Ele mudou o destino, no meio do caminho. Tem algo errado.')]),
+ (4.8,[('teo','O botão fica por cima do app de corrida. Um toque, sem discutir.')]),
+ (5.,[('dora','É o Téo! Já veio o carro, a cor e a placa.')]),
+ (5.4,[('dora','Polícia? Eu estou vendo o carro dele, ao vivo no mapa.')]),
+ (5.,[('dora','Desligaram o celular dele. Mas a última localização ficou salva.')]),
+ (4.8,[('dora','Téo!'),('teo','Eu estou bem. Vocês me acharam.')]),
+ (5.,[('teo','Você dirige à noite? Cadastra o carro e os contatos antes de sair.')])]

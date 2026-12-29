@@ -2,7 +2,7 @@
 uso: comp.py reel pasta_dos_quadros saida.mp4|pasta [t1,t2,... para amostras PNG]"""
 import sys,os,json,math,subprocess,functools,numpy as np,cv2
 from filmes import filme;from textos import *;import efeitos
-if sys.argv[1]=='rota-segura':AMB=(110,245,42)   # verde do Rota Segura nos destaques
+if sys.argv[1].startswith('rota-'):AMB=(110,245,42)   # verde do Rota Segura nos destaques
 reel,dq,sai=sys.argv[1:4];AM=[float(x) for x in sys.argv[4].split(',')] if len(sys.argv)>4 and sys.argv[4][0]!='@' else None
 planos,m=filme(reel);meta=json.load(open(dq+'/meta-atores.json'));MG=meta['marg'];W,H,FPS=1080,1920,30;cv2.setNumThreads(1);LINHA_=[p for p in planos if not p.get('banco')];BANCO={p['nome']:p for p in planos if p.get('nome')};DUR=LINHA_[-1]['t1']
 ease=lambda x:(lambda x:x*x*(3-2*x))(min(1,max(0,x)));sai3=lambda x:1-(1-min(1,max(0,x)))**3
@@ -80,6 +80,7 @@ def cena3d(p,t):
         cs=sorted((p.get('camadas') or {}).items(),key=lambda x:-x[1][0])
         for nc,(y,b) in cs:
             if y>=0:solta(I,p,t,q,nc,y,b)
+            if p.get('entre'):p['entre'](sys.modules[__name__],I,p,t,q,nc)
         if p.get('sobre'):p['sobre'](sys.modules[__name__],I,p,t,q)
         efeitos.feixes(sys.modules[__name__],I,p,t,q,.7)
         if not p.get('semator'):atores(I,p,t,q,fo[2])
@@ -124,7 +125,7 @@ def legenda(I,t):
                     tm=62
                     while larg(x,'h',tm)>860:tm-=2
                     A_=linha(x,'h',tm,(255,255,255),4);k=sai3((t-a)/.12);cola(I,A_,(W-A_.shape[1])/2,1500+(1-k)*14,min(1,.3+k));
-                    q=f['q'];s=NOME.get(q,q.upper())+('' if reel=='rota-segura' else f' · {FUNC[q]}');B=linha(s,'mb',32,CORES[q]);cola(I,B,(W-B.shape[1])/2,1450,min(1,(t-f['a']+.05)/.15));return
+                    q=f['q'];s=NOME.get(q,q.upper())+('' if reel.startswith('rota-') else f' · {FUNC[q]}');B=linha(s,'mb',32,CORES[q]);cola(I,B,(W-B.shape[1])/2,1450,min(1,(t-f['a']+.05)/.15));return
                 a=b
 def desenha(t):
     p=next(p for p in LINHA_ if t<p['t1']-1e-6 or p is LINHA_[-1]);I=p['tela'](sys.modules[__name__],p,t) if p.get('tela') else cena3d(p,t);I=acaba(I,p,t);I*=TOPO

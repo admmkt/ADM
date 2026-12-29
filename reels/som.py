@@ -21,12 +21,15 @@ s=[c[0] for c in T0]
 CH=[(45,52,57,60),(41,48,57,60),(45,52,57,64),(43,50,59,62),(41,48,57,64),(43,50,59,62),(45,52,60,64),(45,52,59,64)]
 CH=(CH*3)[:len(s)]
 if reel=='cor-e-historia': CH=[(45,52,57,60),(48,55,60,64),(44,50,53,59),(45,52,59,66),(45,52,57,60),(44,50,53,59),(43,50,58,62),(45,52,59,64)]
+if reel=='rota-segura': CH=[(45,52,57,60),(44,50,53,59),(44,50,56,59),(41,47,53,56),(45,52,57,60),(48,55,60,64),(43,50,59,62),(48,55,64,67)]
+TENSO=dict([('rota-segura',4)]).get(reel,0)   # cenas do começo sem arpejo
 for i,(a,d,_,_) in enumerate(T0): add(M,a,pad(CH[i],d+.5),.11,-.15); add(M,a+.01,pad([m+12 for m in CH[i][1:]],d+.5),.03,.3)
 b=0; ARP=[0,2,1,3,2,1,3,2]
 while b*.25<s[-1]:
     t=b*.25; i=max(j for j in range(len(s)) if s[j]<=t+1e-6)
     if b%2==0: u=T(.22); add(M,t,np.sin(2*np.pi*55*u)*np.exp(-u*16),.2 if b%8==0 else .1)
-    add(M,t,bell(n(CH[i][ARP[b%8]]+12),.5,9),.045,.4*np.sin(b)); b+=1
+    if i>=TENSO: add(M,t,bell(n(CH[i][ARP[b%8]]+12),.5,9),.045,.4*np.sin(b))
+    b+=1
 for a in s[1:]: add(X,a,click(),.5)
 for i,m in enumerate((57,64,71,76)): add(X,s[-1]+.5+i*.09,bell(n(m),3,1.3),.10,-.3+i*.2)
 typing(s[-1]+1.1,26)
@@ -82,6 +85,17 @@ elif reel=='foco-segredo':
     foca(s[4]+.5); foca(s[4]+2.6,.9,0); typing(s[4]+.4,33)
     for k in(.2,.48,.72): add(X,T0[5][2]+T0[5][3]*k,thump(),.4)
     for k in(.42,.76): add(X,T0[6][2]+T0[6][3]*k,click(),.8); bip(T0[6][2]+T0[6][3]*k+.12)
+elif reel=='rota-segura':
+    def coracao(a,b,k=.85):
+        for q in np.arange(a,b,k): add(X,q,thump(),.42); add(X,q+.2,thump(),.26)
+    def sirene(t0,d,g=1): t=T(d); f=900+420*np.sin(2*np.pi*1.6*t-np.pi/2); ph=2*np.pi*np.cumsum(f)/SR; add(X,t0,(np.sin(ph)+.35*np.sin(3*ph)+.2*np.sin(5*ph))*np.minimum(1,t*30)*np.clip((d-t)/.08,0,1),.13*g)
+    for i,q in enumerate(np.arange(.27,s[1]-.1,.5435)): add(X,q,step(),.55,.15*(-1)**i)
+    for i,q in enumerate(np.arange(s[1]+.2,s[2]+.9,.62)): add(X,q,step(),.32+.05*i,.55)
+    add(X,s[1],glide(40,46,3.4),.09); coracao(s[1]+.6,s[2]+.9); q=T0[2][2]+T0[2][3]*.36; add(X,q,click(),1.1); add(X,q,thump(),.9); add(X,q+.35,swoosh(.5),.5)
+    sirene(s[3]+.04,T0[3][1]-.1); add(X,s[4],click(),.6)
+    for k in range(4): add(X,s[4]+.05+k*1.2,bell(n(81),.5,8),.10)
+    for i,m in enumerate((60,67,72,76)): add(X,s[5]+.05+i*.1,bell(n(m),2.6,1.6),.09,-.3+i*.2)
+    for k in(.3,.6): add(X,T0[6][2]+T0[6][3]*k*.5,click(),.5)
 elif reel=='som-antes':
     def trem(t0,d,ent,sai=.25,g=1): # rodas nos trilhos, ronco grave e buzina
         t=T(d); x=lp(rng.normal(size=len(t)),60)*2.2+.35*np.sin(2*np.pi*46*t+2*np.sin(2*np.pi*5.5*t))

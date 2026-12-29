@@ -224,6 +224,26 @@ def x_rua(p):
         s=1 if i%2 else -1;x=s*7.3;cil((x,y,0),(x,y,17),.14,PR,.09);cil((x,y,0),(x,y,1.2),.3,PR,.2);cil((x,y,17),(x-s*2.4,y,17.5),.09,PR);cx((x-s*2.7,y,17.4),(1.5,.6,.22),PR);cx((x-s*2.7,y,17.25),(1.2,.46,.1),LZ(3.2,'#ffc070'));area((x-s*2.7,y,17.),(x-s*3.2,y,0),2600 if i<2 else 3800,1.4,'#ffb765')
     area((-8,-13,15),(0,4,4),1100,5,'#ffe0b4');area((9,-6,12),(0,14,5),700,6,'#7f9cff')
     cx((0,150,14),(70,3,28),relevo('#10141f',.9,.2,.5))
+def x_carro_dentro(p):
+    """dentro do carro à noite, visto pelo para-brisa: rua desfocada, traseira ('casco'), bancos ('bancos') e painel ('painel', na frente do motorista)"""
+    mundo(.22);ceu('#1c2744','#070a14','#16203a',y=170);r=np.random.default_rng(5)
+    for i in range(130):
+        s=-1 if i%2 else 1;y=r.uniform(40,150);esf((s*r.uniform(3,60),y,r.uniform(3,34)),r.uniform(.5,1.3),LZ(r.uniform(1.2,2.6),['#ffb765','#ffd9a0','#ff6a4a','#8fb4ff','#ffc070'][i%5]))
+    cx((0,60,-1),(200,240,.2),relevo('#1b1e26',.25,.3,.6,verniz=.8));area((-7,-13,14),(0,2,6),1500,4,'#ffe0b4');area((9,-9,12),(0,4,6),900,6,'#7f9cff');area((0,3,14.4),(0,4,5),260,3,'#ffd9a0')
+    P1=relevo('#1f2027',.6,.35,2.);P2=relevo('#454653',.7,.5,3.);k=_n()
+    cx((0,9,1.6),(16,1.4,10.4),P2,ch=.5);cx((0,9.6,14.6),(18,6,1.4),P1,ch=.5)
+    for s in(-1,1):cx((s*8.6,9,9),(2.2,1.6,12),P1,ry=s*.22,ch=.4);cx((s*8.4,5,3.5),(1.6,12,7.5),P1,ch=.4);cx((s*3.6,8.6,7.6),(2.6,.9,1.9),P2,ch=.45)
+    marca('casco',k);k=_n()
+    for s in(-1,1):
+        cx((s*2.9,1.7,3.2),(4.,1.3,7.6),P2,ch=.6);cx((s*2.9,1.6,8.0),(2.1,.9,1.6),P2,ch=.4)
+        for q in(-.6,.6):cil((s*2.9+q,1.7,6.8),(s*2.9+q,1.7,7.6),.09,ME)
+    marca('bancos',k);k=_n()
+    cx((0,-3.4,.0),(20,3.4,5.4),P1,ch=.7);cx((2.9,-2.6,2.9),(3.2,1.6,.7),P1,ch=.3);n=48;xc,zc,R_=2.9,3.9,1.8;y0=-2.1
+    fio([(xc+R_*np.cos(a),y0-.35*np.sin(a),zc+R_*np.sin(a)) for a in np.linspace(0,2*np.pi,n)],.20,relevo('#141419',.45,.3,3.))
+    for a in(0.,np.pi,-np.pi/2):cil((xc,y0,zc),(xc+R_*np.cos(a),y0-.35*np.sin(a),zc+R_*np.sin(a)),.16,P1)
+    cil((xc,y0-.12,zc),(xc,y0+.1,zc),.55,P1)
+    for s in(-1,1):cx((s*7.4,-3.6,9.4),(1.1,1.,15),P1,ry=s*-.12,ch=.3)
+    cx((0,-3.6,16.2),(18,1.4,1.4),P1,ch=.4);cx((.0,-3.2,14.6),(2.6,.3,.8),P2,ch=.25);marca('painel',k)
 def x_verde(p):
     c=p.get('pano','#1fae45');mundo(.8);area((-9,-13,14),(0,2,7),2300,7,'#ffffff');area((9,-13,14),(0,2,7),1900,7,'#ffffff');area((0,2,17),(0,8,6),1300,8,'#ffffff');cx((0,0,-.12),(90,60,.2),relevo('#2a282e',.3,.1,.5,verniz=.6));cx((0,14,14),(90,.4,40),relevo('#3a3742',.8,.5,.62,'tijolo'))
     rg=p.get('vinco',0);nx,nz=160,90;v=[];f=[];r=np.random.default_rng(3);fs=[(r.uniform(.8,3.),r.uniform(-1.2,1.2),r.uniform(0,6)) for _ in range(7)]
