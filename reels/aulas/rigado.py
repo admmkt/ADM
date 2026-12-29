@@ -5,7 +5,7 @@ import numpy as np,cv2;cv2.setNumThreads(1);from multiprocessing import get_cont
 import types,re
 # cenarios.py importa o Blender; aqui só interessam a lista de luzes e o ambiente
 _s=open(H_+'/cenarios.py').read();_n=dict(math=math,np=np);exec(_s[_s.index('AMBIENTE='):].split('\n')[0],_n);exec(re.search(r'^TINTA=.*?(?=^\S)',_s[_s.index('TINTA='):]+'\nx',re.S|re.M)[0],_n);exec(re.search(r'^def rig\(.*?(?=^# -)',_s,re.S|re.M)[0],_n)
-W0,H0,MARG,ESC,FPS=1080,1920,1.22,.8,30
+W0,H0,MARG,ESC,FPS=1080,1920,1.22,float(os.environ.get('ESC',.8)),30
 lin=lambda c:np.where(c<=.04045,c/12.92,((np.maximum(c,.04045)+.055)/1.055)**2.4)
 srgb=lambda c:np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,.0031308)**(1/2.4)-.055)
 hexa=lambda c:lin(np.array([int(c[i:i+2],16)/255 for i in(5,3,1)])) if isinstance(c,str) else lin(np.array(c[:3][::-1],float))
