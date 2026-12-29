@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Terminal de bolso</title>
+<meta name="description" content="Editor de código com terminal para celular, em português, parecido com o VS Code. A pessoa cria arquivos, edita em abas, digita comandos de shell e roda JavaScript, Python e páginas HTML no próprio navegador, com bibliotecas Python por pip. Visual escuro com barra azul, explorador de arquivos e teclas extras. Também: mobile IDE, code editor, terminal app, playground.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#181818">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="lib/editor.css">
+<style>
+:root{color-scheme:dark;--bg:#1e1e1e;--chrome:#181818;--line:#333;--ink:#d8d8d8;--dim:#a0a0a0;--blue:#0a6fc2;--fs:14px;--mono:"JetBrains Mono",ui-monospace,Menlo,"Roboto Mono",Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--chrome)}
+body{color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;min-width:44px;min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{background:#3a3a3a}
+:focus-visible{outline:2px solid #4daafc;outline-offset:-2px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;pointer-events:none}
+#app{height:var(--h,100%);display:grid;grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+header{display:flex;border-bottom:1px solid var(--line)}
+#tabs{flex:1;display:flex;overflow-x:auto;scrollbar-width:none}
+.tab{display:flex;flex:none;align-items:center;border-right:1px solid var(--line);color:var(--dim)}
+.tab.on{background:var(--bg);color:#fff;box-shadow:inset 0 2px var(--blue)}
+.tab button:first-child{padding:0 2px 0 14px;white-space:nowrap}
+#run{color:#fff;background:var(--blue);display:flex;align-items:center;gap:6px;padding:0 14px}
+#run.stop{background:#b3261e}
+main{display:flex;flex-direction:column;position:relative}
+#ed,#view{flex:1 1 0;min-height:0;position:relative;background:var(--bg)}
+#cm{position:absolute;inset:0}
+.CodeMirror{height:100%;background:var(--bg);color:var(--ink);font:var(--fs)/1.5 var(--mono)}
+.CodeMirror :focus-visible,.xterm :focus-visible,#in:focus-visible,#vk:focus-visible{outline:0}.CodeMirror-gutters{background:var(--bg);border:0}.CodeMirror-linenumber{color:#858585}
+.CodeMirror-cursor{border-color:#fff}.CodeMirror-activeline-background{background:#282828}
+.CodeMirror-selected,.CodeMirror-focused .CodeMirror-selected{background:#264f78}
+.CodeMirror-dialog{background:#252526;color:var(--ink);padding:8px}.CodeMirror-dialog input{font-size:16px;color:#fff;min-height:36px}
+.cm-s-default .cm-keyword,.cm-s-default .cm-builtin{color:#569cd6}.cm-s-default .cm-string,.cm-s-default .cm-string-2{color:#ce9178}
+.cm-s-default .cm-number,.cm-s-default .cm-atom{color:#b5cea8}.cm-s-default .cm-comment{color:#7fb069}
+.cm-s-default .cm-def,.cm-s-default .cm-variable-2,.cm-s-default .cm-attribute{color:#9cdcfe}.cm-s-default .cm-variable-3,.cm-s-default .cm-type{color:#4ec9b0}
+.cm-s-default .cm-tag,.cm-s-default .cm-header{color:#569cd6}.cm-s-default .cm-property,.cm-s-default .cm-qualifier{color:#dcdcaa}.cm-s-default .cm-meta{color:#c586c0}.cm-s-default .cm-link{color:#4daafc}
+div.CodeMirror span.CodeMirror-matchingbracket{color:#fff;background:#4a4a4a}
+#empty{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;color:var(--dim);background:var(--bg);z-index:3;padding:16px}
+.pri{background:var(--blue);color:#fff;border-radius:6px;padding:0 18px}
+#view iframe{width:100%;height:100%;border:0;background:#fff;display:block}
+#grip{height:44px;flex:none;display:flex;align-items:center;border-block:1px solid var(--line);background:var(--chrome);touch-action:none;cursor:row-resize;padding-left:14px;font-size:14px;position:relative}
+#grip::before{content:"";position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:#666}
+#grip b{flex:1;font-weight:500}#prog{color:var(--dim);font-size:13px;white-space:nowrap}
+#term{height:var(--th,48%);flex:none;overflow-y:auto;overscroll-behavior:contain;background:var(--chrome);padding:8px 14px 14px;font:var(--fs)/1.5 var(--mono);cursor:text}
+#out{margin:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+#term.x{overflow:hidden;padding:6px 0 0 8px}#xt{height:100%}#scr{padding:0 12px}#scr.on{color:#fff;box-shadow:inset 0 -3px var(--blue)}
+#view .rfb{position:absolute;inset:0 0 44px}#vk{position:absolute;inset:auto 0 0;width:100%;height:44px;border:0;border-top:1px solid var(--line);background:#252526;padding:0 14px;font-size:16px}
+#cmd{display:flex;align-items:baseline}
+#ps{white-space:pre;color:#4ec9b0;max-width:55%;overflow:hidden;text-overflow:ellipsis;flex:none}
+#in{flex:1;background:none;border:0;outline:0;padding:2px 0;font:max(16px,var(--fs))/1.5 var(--mono);caret-color:#4daafc}
+.small.fe #term,.small.fe #grip{display:none}
+.small.ft #ed,.small.ft #view{display:none}.small.ft #term{flex:1;height:auto}
+#keys{display:flex;overflow-x:auto;scrollbar-width:none;background:#252526;border-top:1px solid var(--line)}
+#keys button{flex:none;font:15px var(--mono);padding:0 10px}
+footer{background:var(--blue);color:#fff;font-size:13px;display:flex;gap:14px;padding:3px 14px;white-space:nowrap}
+footer span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis}
+.kb footer{display:none}
+#shade{position:fixed;inset:0;background:#0009;z-index:8}
+aside{position:fixed;z-index:9;inset:0 auto 0 0;width:min(310px,84vw);background:#202020;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);transform:translateX(-101%);visibility:hidden;transition:transform .16s,visibility .16s}
+.nav aside{transform:none;visibility:visible}
+aside h1{font-size:16px;font-weight:600;margin:0;flex:1;padding-left:16px}.bar{display:flex;align-items:center}
+#tree{flex:1;overflow-y:auto}
+.row{display:flex}.row.on{background:#37373d}
+.row button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dir{color:#fff}.dir::before{content:"▾ ";color:var(--dim)}.dir.shut::before{content:"▸ "}
+dialog{background:#252526;color:var(--ink);border:1px solid #555;border-radius:10px;width:min(340px,90vw);padding:18px}
+dialog::backdrop{background:#0009}
+dialog p{margin:0 0 12px;overflow-wrap:anywhere}#dv{width:100%;font-size:16px;padding:10px;border:1px solid #666;border-radius:6px;background:var(--bg)}
+#db{display:flex;flex-direction:column;gap:4px}#db button{text-align:left;padding:0 12px;border-radius:6px}#db .pri{text-align:center}
+@media(min-width:900px){#app{margin-left:270px}aside{width:270px;transform:none;visibility:visible}#shade,#nav{display:none}}
+@media(prefers-reduced-motion:reduce){aside{transition:none}}
+</style></head><body>
+<svg hidden><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-dots" viewBox="0 0 24 24"><path d="M12 5v.01M12 12v.01M12 19v.01" stroke-width="3"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M13 3H6v18h12V8zM13 3v5h5M12 11v6M9 14h6"/></symbol><symbol id="i-dir" viewBox="0 0 24 24"><path d="M3 19V5h6l2 3h10v11zM12 11v5M9.500 13.500h5"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></symbol></svg>
+<div id="app">
+<header><button id="nav" aria-label="Abrir arquivos"><svg><use href="#i-menu"/></svg></button><div id="tabs"></div><button id="run">Rodar</button><button id="more" aria-label="Mais opções"><svg><use href="#i-dots"/></svg></button></header>
+<main><div id="ed"><div id="cm"></div><div id="empty"><span>Nenhum arquivo aberto</span><button class="pri" id="enew">Criar arquivo</button></div></div><div id="view" hidden></div>
+<div id="grip"><b>Terminal</b><span id="prog" role="status"></span><button id="scr" hidden>Tela</button><button id="clr">Limpar</button></div>
+<div id="term"><div id="xt" hidden></div><pre id="out"></pre><form id="cmd"><label id="ps" for="in">~ $ </label><input id="in" aria-label="Comando" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"></form></div></main>
+<div id="keys"></div><footer><span id="s1"></span><span id="s2"></span><span id="s3"></span></footer></div>
+<div id="shade" hidden></div>
+<aside><div class="bar"><h1>Arquivos</h1><button id="nf" aria-label="Novo arquivo"><svg><use href="#i-file"/></svg></button><button id="nd" aria-label="Nova pasta"><svg><use href="#i-dir"/></svg></button><button id="imp" aria-label="Importar arquivos"><svg><use href="#i-up"/></svg></button></div><div id="tree"></div></aside>
+<input type="file" id="pick" multiple hidden>
+<dialog id="dlg"><form method="dialog"><p id="dt"></p><input id="dv" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-labelledby="dt"><div id="db"></div></form></dialog>
+<script src="lib/editor.js"></script>
+<script src="app.js"></script>
+</body></html>
