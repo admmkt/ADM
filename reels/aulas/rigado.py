@@ -38,11 +38,11 @@ def ilumina(C,E,raio,base,esc,luzes,amb,emi=.035,viz=0.,rosto=None):
     if km:oc=1-(1-oc)*km;S=S*(.38+.62*oc)[...,None];emi=emi*oc[...,None]
     o=lin(np.clip(cor,0,1))*(S+emi);R=np.zeros_like(C);R[y0:y1,x0:x1,:3]=srgb(np.clip(o,0,1))*255*a[...,None];R[...,3]=C[...,3];return R
 def quadro(p,j,a,pose,t,ret,m):
-    c=p.get('cama') or p['cam'];c=p['camt'](t,p) if p.get('camt') else c;q=a['q'];g=projeta(c);esc=a['escala'];e=rig.EIXO_X[q]*esc;fx,fy,k=g(a['x']+e,a['y'],0);_,ty,_=g(a['x']+e,a['y'],8.);ky=(fy-ty)/8;E=k/100*esc;x0,y0,w,h=ret
+    c=p.get('cama') or p['cam'];c=p['camt'](t,p) if p.get('camt') else c;q=a['q'];g=projeta(c);esc=a['escala'];e=rig.EIXO_X[q]*esc+pose.get('dx',0);fx,fy,k=g(a['x']+e,a['y'],0);_,ty,_=g(a['x']+e,a['y'],8.);ky=(fy-ty)/8;E=k/100*esc;x0,y0,w,h=ret;pz=pose.get('z',0)*k
     H=None;w_,h_=w,h;roda=lambda **z:boneco(q,pose,E=E,roupa=a.get('roupa'),sumir=bool(a.get('sumir')),**z)
     if abs(c['z']-c['alt'])>.1: # câmera inclinada: desenha de frente e projeta o plano do ator na lente
         k=max(g(a['x']+e,a['y'],0)[2],g(a['x']+e,a['y'],10.)[2]);E=k/100*esc;w,h=int(9.4*k*esc),int(11.8*k*esc);ox,oy=w/2,h-.35*k*esc;L,om,nz=roda(tam=(w,h),orig=(ox,oy));base=lambda X,Y:((X-ox)/k+a['x']+e,(oy-Y)/k,a['y']);cs=[(0,0),(w,0),(w,h),(0,h)];H=cv2.getPerspectiveTransform(np.float32(cs),np.float32([[v-s for v,s in zip(g(a['x']+e+(X-ox)/k,a['y'],(oy-Y)/k)[:2],(x0,y0))] for X,Y in cs]))
-    else:L,om,nz=roda(tam=(w,h),orig=(fx-x0,fy-y0));base=lambda X,Y:((X+x0-fx)/k+a['x']+e,(fy-y0-Y)/k,a['y'])
+    else:L,om,nz=roda(tam=(w,h),orig=(fx-x0,fy-y0-pz));base=lambda X,Y:((X+x0-fx)/k+a['x']+e,(fy-y0-Y)/k,a['y'])
     z=dict(cab=(0,0,0),incl=0);a['fn'](a,z,t,p) if a.get('fn') and not a.get('anda') else 0;bo=z.get('bojo',0)
     if bo>.01:L[0]=nariz(L[0],nz,E,(rig.ROSTO[q][2]-(rig.ROSTO[q][0][1]*.42+rig.ROSTO[q][1][2]*.58))/100,bo)
     nl=a['rig'];lz=_n['rig'](nl,a,t,p,sum(f['a']<=t for f in m['falas']));am=_n['AMBIENTE'].get(nl,.42) if isinstance(nl,str) else a.get('amb',.42);emi=a.get('emi',.035 if nl=='aula' else .006)
@@ -52,13 +52,15 @@ def quadro(p,j,a,pose,t,ret,m):
         R=ilumina(C,E,34 if i else 58,base,esc,lz,am,emi,viz[i],drama if not i else None)
         if D is None:D=R;continue
         s=cv2.GaussianBlur(C[...,3],(0,0),9*E);s=cv2.warpAffine(s,np.float32([[1,0,3*E],[0,1,9*E]]),(w,h))/255;D[...,:3]*=1-.42*(s*(1-dis[i-1]))[...,None];D=R+D*(1-R[...,3:]/255)   # o braço faz sombra no corpo
+    if a.get('solta'): # sem ator na placa: a sombra do contato é desenhada aqui e abre quando ela sai do chão
+        Y_,X_=np.mgrid[0:h,0:w].astype(np.float32);zz=pose.get('z',0);r=(1.55+.22*zz)*k;s=.62*max(.25,1-zz*.3)*np.exp(-(((X_-fx+x0)/r)**2+((Y_-fy+y0-.05*k)/(r*.13))**2)**1.2);D=np.dstack([D[...,:3],D[...,3]+s*255*(1-D[...,3]/255)])
     if H is not None:D=cv2.warpPerspective(D,H,(w_,h_),flags=cv2.INTER_AREA)
     b=np.dstack([D[...,:3]/np.maximum(D[...,3:]/255,.004),D[...,3]]);return b.clip(0,255).round().astype(np.uint8)
 def caixa(p,a):
     if a.get('livre') or p.get('camt') or abs(p['cam']['z']-p['cam']['alt'])>.1:return 0,0,int(W0*MARG*ESC),int(H0*MARG*ESC)
-    fx,fy,k=projeta(p.get('cama') or p['cam'])(a['x']+rig.EIXO_X[a['q']]*a['escala'],a['y'],0);k*=a['escala'];r=(4.6 if a['q'] in('bento','dora') else 3.9)*k;W,H=int(W0*MARG*ESC),int(H0*MARG*ESC);x0,x1=int(max(0,fx-r)),int(min(W,fx+r));y0,y1=int(max(0,fy-11.4*k)),int(min(H,fy+.35*k));return x0,y0,x1-x0,y1-y0
+    fx,fy,k=projeta(p.get('cama') or p['cam'])(a['x']+rig.EIXO_X[a['q']]*a['escala'],a['y'],0);k*=a['escala'];r=(4.6 if a['q'] in('bento','dora') else 3.9)*k;W,H=int(W0*MARG*ESC),int(H0*MARG*ESC);r=max(r,a.get('largo',0)*k);x0,x1=int(max(0,fx-r)),int(min(W,fx+r));y0,y1=int(max(0,fy-a.get('alto',11.4)*k)),int(min(H,fy+.35*k));return x0,y0,x1-x0,y1-y0
 def lote(z):
-    reel,sai,i,j,ks=z;cv2.setNumThreads(1);pl,m=filme(reel);liga(pl);p=pl[i];a=p['at'][j];P=pista(a,p,m,FPS);k0=round(p['t0']*FPS);ret=caixa(p,a)
+    reel,sai,i,j,ks=z;cv2.setNumThreads(1);pl,m=filme(reel);liga(pl);p=pl[i];a=p['at'][j];P=pista(a,p,m,FPS) if not a.get('pose') else [a['pose']((round(p['t0']*FPS)+k+.5)/FPS) for k in range(round(p['t1']*FPS)-round(p['t0']*FPS))];k0=round(p['t0']*FPS);ret=caixa(p,a)
     for k in ks:
         f=f'{sai}/a{i:02d}-{j}-{k0+k:05d}.png'
         if not os.path.exists(f):cv2.imwrite(f+'.tmp.png',quadro(p,j,a,P[k],(k0+k+.5)/FPS,ret,m),[cv2.IMWRITE_PNG_COMPRESSION,2]);os.replace(f+'.tmp.png',f)

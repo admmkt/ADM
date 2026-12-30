@@ -3,7 +3,7 @@ Vários processos podem rodar juntos: cada um pega o próximo trabalho livre."""
 import sys,os,time,json,math;H=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[H,H+'/../3d/blender']
 import palco;from palco import *;from ator import Ator,SS;from filmes import filme;import cenarios
 reel,sai,malhas,modo=sys.argv[1:5];ESC=float(sys.argv[5]) if len(sys.argv)>5 else .75;SO=[int(x) for x in sys.argv[6].split(',')] if len(sys.argv)>6 and sys.argv[6] else None;UM=[int(x) for x in sys.argv[7].split(',')] if len(sys.argv)>7 else None
-sai=os.path.abspath(sai);os.makedirs(sai,exist_ok=True);FPS=12;planos,m=filme(reel);planos=[dict(p,at=[a for a in p['at'] if a['q']!='mel']) for p in planos];W0,H0=1080,1920;MARG=1.22;T0=time.time()
+sai=os.path.abspath(sai);os.makedirs(sai,exist_ok=True);FPS=12;planos,m=filme(reel);planos=[dict(p,at=[a for a in p['at'] if not a.get('solta')]) for p in planos];W0,H0=1080,1920;MARG=1.22;T0=time.time()
 def pega(arq):
     if os.path.exists(arq):return False
     try:os.close(os.open(arq+'.trava',os.O_CREAT|os.O_EXCL));return True

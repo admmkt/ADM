@@ -36,7 +36,7 @@ if reel=='dolly-zoom':
     for i in range(3): add(X,s[5]+.9+i*.5,bell(n(76+i*3)),.06)
     add(X,s[6]+.4,glide(45,69,3),.10); typing(s[6]+.4,42)
 elif reel=='pulo-vivo':
-    # saídas e chegadas de cada pulo, medidas na própria animação (mel_sons.py)
+    # saídas e chegadas de cada pulo, medidas na própria animação (pulo_sons.py)
     for tipo,t,vivo,pan in json.load(open('voz/pulo-vivo.som.json')):
         if tipo=='sai': add(X,t-.05,swoosh(.42),.75 if vivo else .15,pan); vivo and add(X,t-.02,glide(57,76,.30),.06,pan)
         elif tipo=='cai': add(X,t,thump(),.85 if vivo else .30,pan); vivo and add(X,t,click(),.4,pan); vivo and add(X,t+.05,glide(64,55,.22),.05,pan)

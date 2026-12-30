@@ -1,5 +1,6 @@
 """Rig do corpo inteiro: bacia, tronco, pescoço, cabeça, quadris, joelhos, tornozelos, braços, olhos, sobrancelhas e boca.
 A arte de frente vira uma malha só, presa aos ossos com pesos suaves. As medidas são (distância do eixo, y) na arte."""
+import math
 from tpose import *
 JUNTA=dict( # cintura, virilha, quadril, joelho, tornozelo
  teo=(465,565,(38,520),(58,705),(84,892)),caio=(485,597,(40,545),(68,760),(92,962)),bento=(545,668,(62,640),(76,800),(78,925)),
@@ -9,7 +10,7 @@ ROSTO=dict( # olho (centro x, y, alto, baixo, canto de dentro, canto de fora), b
  lia=((27,121,106,134,13,42),(26,157,167),197),nina=((27,132,117.6,145.5,13,42),(24,169,179),208),dora=((28,184,169,198.6,14,43),(27,222,231.5),270))
 EIXO_X=dict(teo=.5,caio=.25,bento=.55,lia=.45,nina=.45,dora=.5) # centro do corpo na arte, em unidades do cenário
 FEM=('lia','nina','dora');XM=340;U=2.
-NEUTRA=dict(esq=(0,0,0),dir=(0,0,0),bacia=(0,0,0),tronco=0.,resp=0.,cabeca=0.,vira=0.,acena=0.,perfil=0.,pe_e=(0,0,0),pe_d=(0,0,0),abre=.5,pisca=0.,olhar=(0,0),sob=0.,boca=0.,larga=.5,ossos=0.)
+NEUTRA=dict(esq=(0,0,0),dir=(0,0,0),bacia=(0,0,0),tronco=0.,resp=0.,cabeca=0.,vira=0.,acena=0.,perfil=0.,pe_e=(0,0,0),pe_d=(0,0,0),abre=.5,pisca=0.,olhar=(0,0),sob=0.,boca=0.,larga=.5,ossos=0.,estica=1.,cabelo=(0,0))
 def rot(a):a=np.radians(a);return np.array([[np.cos(a),-np.sin(a)],[np.sin(a),np.cos(a)]])
 def gira(c,a,t=(0,0),s=(1,1)): # transformação 2x3 em volta de c
     R=rot(a)@np.diag(s);c=np.array(c,float);return np.c_[R,c+np.array(t,float)-R@c]
@@ -50,6 +51,7 @@ def carrega(q):
     if q in _c:return _c[q]
     c,xs=frente(q);c=limpa(q,c[:,CX-XM:CX+XM].copy());c[...,:3]*=c[...,3:]/255;T=cv2.resize(c,None,fx=U,fy=U,interpolation=cv2.INTER_CUBIC).clip(0,255);T[...,:3]=np.minimum(T[...,:3],T[...,3:]);S=[]
     al=cv2.dilate((c[...,3]>3).astype(np.uint8),np.ones((5,5)));h=c.shape[0];ps=8
+    if q=='nina':al[:300]=np.maximum(al[:300],cv2.dilate(al[:300],np.ones((61,85))))   # espaço para o cabelo balançar
     for lado in(-1,1):
         gx=np.arange(0,XM+1,ps)*lado;gy=np.arange(0,h+ps,ps);X,Y=np.meshgrid(gx.astype(float),gy.astype(float));V=np.c_[X.ravel(),Y.ravel()];n=len(gx);F=[]
         for i in range(len(gy)-1):
@@ -119,11 +121,27 @@ def perfil(q,T,f):
     """vira a cabeça inteira para o lado f (-1..1): o rosto desliza, o lado de lá encurta e a orelha de cá aparece"""
     if abs(f)<.01:return T
     qx=ROSTO[q][2];y1=min(T.shape[0],int((qx+70)*U));I=T[:y1];Y,X=np.mgrid[:y1,:I.shape[1]].astype(np.float32);X=X/U-XM;Y=Y/U;s=np.sign(f);a=np.array([-150,-112,-82,-52,0,52,82,112,150.]);b=a+abs(f)*np.array([0,5,11,13,21,-1,-13,-9,0]);src=np.interp((X*s).ravel(),b,a).reshape(X.shape)*s;k=1-SS(qx-14,qx+42,Y);R=T.copy();R[:y1]=cv2.remap(I,((X+(src-X)*k+XM)*U).astype(np.float32),(Y*U).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT);return R
+_h={}
+def mechas(q,T):
+    """separa o cabelo da pele e da roupa (textura neutra): camada só de cabelo, completada por baixo da orelha, e a máscara do que fica parado"""
+    if q not in _h:
+        y1=int((PESCOCO[q][1]+70)*U);I=T[:y1];a=np.maximum(I[...,3:],1);c=I[...,:3]/a*255;V=c.max(-1);op=(I[...,3]>40);X=np.abs(np.arange(I.shape[1])/U-XM)[None]
+        fixo=((V>150)&op).astype(np.uint8);fixo=cv2.morphologyEx(fixo,cv2.MORPH_OPEN,np.ones((5,5),np.uint8));nc,lb,st,_=cv2.connectedComponentsWithStats(fixo);fixo=np.isin(lb,[i for i in range(1,nc) if st[i,4]>900]).astype(np.uint8);fixo=cv2.morphologyEx(fixo,cv2.MORPH_CLOSE,np.ones((11,11),np.uint8));fixo=cv2.dilate(fixo,np.ones((5,5),np.uint8))
+        Y=np.arange(y1)[:,None]/U;roupa=(fixo>0)&(Y>PESCOCO[q][1]-6);k=fixo.copy();k[roupa]=0;C=cv2.inpaint(c.clip(0,255).astype(np.uint8),cv2.dilate(k,np.ones((5,5),np.uint8)),6,cv2.INPAINT_TELEA).astype(np.float32);al=I[...,3].copy();al[roupa]=0;al[(Y>PESCOCO[q][1]+4)[:,0]]=0
+        _h[q]=(np.dstack([C*al[...,None]/255,al]).astype(np.float32),cv2.GaussianBlur(fixo.astype(np.float32),(0,0),1.1)[...,None])
+    return _h[q]
+def balanca(q,T0,T,d):
+    """cabelo solto: as mechas ao lado e abaixo do rosto vão para o lado (+ direita) e para cima (+), presas no alto da cabeça"""
+    if max(abs(d[0]),abs(d[1]))<.3:return T
+    H,fx=mechas(q,T0);n=PESCOCO[q][1];ey,qx=ROSTO[q][0][1],ROSTO[q][2];y1=len(H);I=T[:y1];Y,X=np.mgrid[:y1,:I.shape[1]].astype(np.float32);X=X/U-XM;Y=Y/U;a=np.abs(X);w=SS(ey-75,qx+10,Y)*SS(48,90,a);sg=np.sign(X);dx=w*(d[0]+sg*.45*abs(d[1]));dy=-w*d[1]
+    M=cv2.remap(H,((X-dx+XM)*U).astype(np.float32),((Y-dy)*U).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT)
+    m=(SS(46,54,a)*SS(ey-78,ey-70,Y))[...,None].astype(np.float32);ab=(Y>n-6)[...,None]*np.minimum(1,fx+(Y>n+4)[...,None]);par=np.maximum(fx,ab)*(I[...,3:]/255)   # orelha, rosto e roupa por cima do cabelo que mexe
+    N=I*par+M*(1-par*I[...,3:]/255);R=T.copy();R[:y1]=I*(1-m)+N*m;return R
 def chao(q,E,H):return (H-14)*E
 def boneco(q,p={},E=2.,W=1360,H=1130,tam=None,orig=None,roupa=None,sumir=False):
     """desenha o personagem na pose p (ver NEUTRA); BGRA pré-multiplicado. As solas ficam em H-14 na pose neutra.
     Com tam (pixels) e orig (pixel do eixo na sola), devolve as camadas separadas: corpo, braço esquerdo, braço direito; onde ficam os ombros; e a ponta do nariz"""
-    p={**NEUTRA,**p};T,xs,S,be,bd,sola=carrega(q);T,te,td=veste(q,roupa,sumir);be,bd=[b if t is b['T'] else dict({k:v for k,v in b.items() if k!='Tg'},T=t) for b,t in((be,te),(bd,td))];M,J=ossos_de(q,p);o=np.array([W/2,H-14-sola],float) if orig is None else np.array([orig[0]/E,orig[1]/E-sola]);camadas=tam is not None;tam=tam or (int(W*E),int(H*E));T=perfil(q,face(q,T,p),p['perfil']);D=np.zeros((tam[1],tam[0],4),np.float32);tela=lambda v:(np.asarray(v)+o)*E
+    p={**NEUTRA,**p};T,xs,S,be,bd,sola=carrega(q);T,te,td=veste(q,roupa,sumir);be,bd=[b if t is b['T'] else dict({k:v for k,v in b.items() if k!='Tg'},T=t) for b,t in((be,te),(bd,td))];M,J=ossos_de(q,p);o=np.array([W/2,H-14-sola],float) if orig is None else np.array([orig[0]/E,orig[1]/E-sola]);camadas=tam is not None;tam=tam or (int(W*E),int(H*E));T=balanca(q,T,perfil(q,face(q,T,p),p['perfil']),p['cabelo']);D=np.zeros((tam[1],tam[0],4),np.float32);ex,ey_=1/math.sqrt(p['estica']),p['estica'];tela=lambda v:((np.asarray(v)-[0,sola])*[ex,ey_]+[0,sola]+o)*E
     for l,(V,F,w) in zip('ed',S):
         V1=sum(w[k][:,None]*ap(M[k if k in M else k+l],V) for k in w);R=triang(T,(V+[XM,0])*U+(U-1)/2,tela(V1),F,tam);D=R+D*(1-R[...,3:]/255)
     L=[];cm=[D]
