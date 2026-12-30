@@ -76,7 +76,8 @@ const valida = (r) => r && Array.isArray(r.itens) && r.itens.length > 0 && Array
   && r.observacoes.every((o) => typeof o === 'string');
 
 async function aprimorar(chave, itens, tom) {
-  const cliente = new Anthropic({ apiKey: chave, authToken: null, timeout: 90_000, maxRetries: 1 });
+  // No PWA o pedido sai do navegador de quem usa, com a chave que a própria pessoa informou.
+  const cliente = new Anthropic({ apiKey: chave, authToken: null, timeout: 90_000, maxRetries: 1, dangerouslyAllowBrowser: true });
   try {
     const r = await cliente.beta.messages.create({
       model: MODELO,

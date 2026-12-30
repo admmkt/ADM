@@ -190,13 +190,78 @@ dialog .grade { margin-top: 14px; }
   :root[data-tema="branco"] { --vidro-forte: #fffdf8; --busca: #fffdf8; }
 }
 
+/* Tela estreita (celular): uma parte por vez, com a barra de troca embaixo. A janela do .exe nunca fica tão pequena. */
+.barra-celular { display: none; }
+@media screen and (max-width: 860px) {
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html, body { height: 100dvh; }
+  body { touch-action: manipulation; }
+  button { min-height: 44px; }
+  input, select, textarea, input[data-mascara]:not([data-mascara=""]), input[type=date] { font-size: 16px; min-height: 46px; } /* menos que 16px faz o iPhone ampliar a tela */
+  input[type=checkbox], input[type=radio] { width: 22px; height: 22px; min-height: 0; }
+  .marca { min-height: 40px; }
+
+  #tela-lista { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); }
+  #tela-lista > * , .lateral > * { flex: none; }
+  .lateral { display: contents; }
+  .lateral .marca-pires { order: -3; }
+  .lateral .produto { order: -2; margin: 4px 0; padding-top: 12px; }
+  .lateral .principal { order: -1; min-height: 50px; margin-bottom: 6px; text-align: center; }
+  .lateral > button:not(.principal), .lateral .tema { order: 1; margin: 0; text-align: center; } /* depois dos contratos */
+  .lista-area { overflow: visible; padding: 0; }
+  .lista-topo { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 14px; }
+  .lista-topo h1 { font-size: 26px; }
+  .totais div { flex: 1 1 auto; padding: 8px 10px; }
+  .totais dt { font-size: 13px; }
+  .totais dd { font-size: 15px; }
+  #busca { position: static; margin-bottom: 14px; }
+  .cliente header { flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 16px; }
+  .cliente header > div { flex: none; }
+  .linha-contrato { padding: 6px; }
+  .abrir { flex: 1 0 100%; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 10px; }
+  .abrir > span:first-child { grid-row: span 2; }
+  .controle { padding: 0 10px 10px; }
+  .controle select { min-height: 44px; }
+  .falta { margin-left: 0; }
+
+  #tela-editor { gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom)); }
+  .topo { gap: 8px; padding: 6px 10px 6px 6px; }
+  .topo > svg, .topo > .tema, .topo > .principal, [data-ver="form"] .topo [data-acao="imprimir"] { display: none; }
+  .topo h1 { font-size: 16px; }
+  #situacao { font-size: 12.5px; }
+  .colunas { display: flex; flex-direction: column; gap: 8px; }
+  #secoes { display: flex; flex: none; gap: 2px; padding: 5px; overflow: auto hidden; scrollbar-width: none; }
+  #secoes button { width: auto; flex: none; min-height: 40px; white-space: nowrap; }
+  #secoes .legenda { display: none; }
+  #form, #previa { flex: 1; min-height: 0; }
+  #form { padding: 0 16px 40px; }
+  #previa { padding: 10px; }
+  [data-ver="form"] #previa, [data-ver="previa"] #form, [data-ver="previa"] #secoes { display: none; }
+  .grade > .c1, .grade > .c2 { grid-column: span 3; }
+  .grade > .c3, .grade > .c4, .grade > .c5, .pesquisar { grid-column: span 6; }
+  .grade > .c2 + .c4 { grid-column: span 3; }
+  .bloco .grade > .c2, .bloco .grade > .c2 + .c4 { grid-column: span 6; }
+  .grade > .c2 + .pesquisar { grid-column: span 3; min-height: 46px; justify-self: stretch; padding: 0 6px; }
+  .bloco .barra button { min-height: 44px; }
+  .barra .icone { width: 44px; }
+  .botoes button { flex: 1 1 auto; }
+  .barra-celular { display: flex; gap: 8px; padding: 6px; }
+  .barra-celular .tema { flex: 1; }
+  .barra-celular .tema button { min-height: 40px; padding: 0 6px; }
+
+  dialog, dialog.largo { width: calc(100vw - 20px); max-width: none; max-height: calc(100dvh - 24px); padding: 18px; }
+  .acoes { flex-direction: column-reverse; }
+  .acoes button { white-space: normal; }
+  .comparar { grid-template-columns: 1fr; max-height: none; overflow: visible; }
+}
+
 @media print {
   :root { color-scheme: light; }
   html, body, main, #tela-editor { height: auto; display: block; padding: 0; background: none; }
   html { background: #fff; } /* sem isto, o fundo escuro da janela aparece na borda da página */
-  .topo, #secoes, #form, #medidor, dialog, #tela-lista { display: none !important; }
+  .topo, #secoes, #form, .barra-celular, #medidor, dialog, #tela-lista { display: none !important; }
   .colunas { display: block; }
-  #previa { overflow: visible; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; zoom: 1 !important; }
+  #previa { display: block !important; overflow: visible; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; zoom: 1 !important; }
   #previa .folha { margin: 0; box-shadow: none; zoom: 1 !important; break-after: page; }
   #previa .folha:last-child { break-after: auto; }
   #previa .f { background: none; }

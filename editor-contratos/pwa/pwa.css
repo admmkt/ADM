@@ -1,0 +1,8 @@
+/* Só no PWA: o celular não tem a Times New Roman, então a fonte do contrato vai junto, com as mesmas medidas. */
+@font-face { font-family: "Contrato"; font-weight: 400; src: url(fontes/contrato-normal.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: "Contrato"; font-weight: 700; src: url(fontes/contrato-bold.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: "Contrato"; font-style: italic; src: url(fontes/contrato-italic.woff2) format("woff2"); font-display: block; }
+.folha { font-family: "Contrato", "Times New Roman", serif; font-kerning: none; font-variant-ligatures: none; }
+.mesa-pdf { position: absolute; left: -10000px; top: 0; visibility: hidden; }
+@media print { .mesa-pdf { display: none; } }
+@media screen and (max-width: 860px) { .lateral > button.instalar:not(.principal) { order: 0; } } /* antes dos contratos */

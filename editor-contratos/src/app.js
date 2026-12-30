@@ -17,7 +17,7 @@
   /* ---------- Cor do app ---------- */
   function aplicarTema() {
     document.documentElement.dataset.tema = dados.tema;
-    for (const b of document.querySelectorAll('.tema button')) b.setAttribute('aria-pressed', b.dataset.tema === dados.tema);
+    for (const b of document.querySelectorAll('.tema [data-tema]')) b.setAttribute('aria-pressed', b.dataset.tema === dados.tema);
     window.api.tema(dados.tema);
   }
 
@@ -40,6 +40,8 @@
     desenharPrevia();
   }
   window.addEventListener('beforeunload', () => { if (pendente) gravar(); });
+  // No celular o app é encerrado em segundo plano sem avisar.
+  document.addEventListener('visibilitychange', () => { if (document.hidden && pendente) gravar(); });
 
   /* ---------- Diálogos ---------- */
   /* Mostra um diálogo e devolve o valor do botão escolhido ('' ao cancelar). */
@@ -110,6 +112,7 @@
     $('#tela-editor').hidden = false;
     $('#situacao').textContent = '';
     desenharForm();
+    ver('form');
     $('#form').scrollTop = 0;
     $('#previa').scrollTop = 0;
     desenharPrevia(true);
@@ -236,6 +239,10 @@
       b.classList.toggle('atual', i === atual);
       if (i === atual) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
     });
+    // Na tela estreita os atalhos ficam em uma linha que rola para o lado.
+    const nav = $('#secoes');
+    const aba = $('.atual', nav);
+    if (aba) nav.scrollLeft += aba.getBoundingClientRect().left - nav.getBoundingClientRect().left - 14;
   }
   function marcarFaltas() {
     const faltam = new Set(Modelo.pendencias(c).map((p) => $(`#form [data-campo="${p.ir}"]`)?.closest('fieldset')));
@@ -464,7 +471,7 @@
 
   /* Pede a chave ou oferece o caminho gratuito. Devolve true quando há chave para usar. */
   async function configurarIa(itens, erro, tom = dados.tom) {
-    const r = await perguntar('Melhorar com IA', `${erro ? `<p class="dica erro">${esc(erro)}</p>` : ''}<h3>Sem custo</h3><p>O app copia sua descrição com as instruções e abre o Claude no navegador. Cole lá, copie a resposta e use “Colar descrição completa” aqui.</p><h3>Automático</h3><p>O texto volta pronto dentro do app. Precisa de uma chave da API do Claude, que é paga por uso e separada da assinatura do claude.ai. <button type="button" class="discreto" data-acao="pagina-chave">Criar chave</button></p><label class="campo"><span>Chave da API</span><input id="chave-ia" type="password" autocomplete="off" placeholder="sk-ant-…"></label><p class="dica">Só a descrição do serviço é enviada, sem os dados do cliente. A chave fica guardada neste computador.</p>`,
+    const r = await perguntar('Melhorar com IA', `${erro ? `<p class="dica erro">${esc(erro)}</p>` : ''}<h3>Sem custo</h3><p>O app copia sua descrição com as instruções e abre o Claude no navegador. Cole lá, copie a resposta e use “Colar descrição completa” aqui.</p><h3>Automático</h3><p>O texto volta pronto dentro do app. Precisa de uma chave da API do Claude, que é paga por uso e separada da assinatura do claude.ai. <button type="button" class="discreto" data-acao="pagina-chave">Criar chave</button></p><label class="campo"><span>Chave da API</span><input id="chave-ia" type="password" autocomplete="off" placeholder="sk-ant-…"></label><p class="dica">Só a descrição do serviço é enviada, sem os dados do cliente. A chave fica guardada neste aparelho.</p>`,
       [['', 'Cancelar'], ...(temChave ? [['remover', 'Remover chave']] : []), ['copiar', 'Copiar e abrir o Claude'], ['chave', 'Usar chave', 'principal']]);
     const chave = $('#chave-ia').value.trim();
     $('#chave-ia').value = '';
@@ -586,14 +593,24 @@
     if (agora === true) fazer(); else quadro = requestAnimationFrame(fazer);
   }
   function ajustarZoom() {
-    const largura = $('#previa').clientWidth - 48;
+    const previa = $('#previa');
+    const largura = previa.clientWidth - 2 * parseFloat(getComputedStyle(previa).paddingLeft);
+    if (largura <= 0) return; // escondida na tela estreita
     const zoom = Math.min(1.25, largura / 794);
     for (const x of document.querySelectorAll('#previa .folha')) x.style.zoom = zoom;
   }
   window.addEventListener('resize', () => { if (c) ajustarZoom(); });
 
+  /* Na tela estreita aparece uma parte por vez: 'form' ou 'previa'. Na larga, as duas. */
+  function ver(parte) {
+    $('#tela-editor').dataset.ver = parte;
+    for (const b of document.querySelectorAll('[data-acao="ver"]')) b.setAttribute('aria-pressed', b.dataset.ver === parte);
+    if (parte === 'previa') ajustarZoom();
+  }
+
   function irPara(chave) {
     if (chave === 'empresa') { editarEmpresa(); return; }
+    ver('form');
     const el = $(`#form [data-campo="${chave}"]:checked`) || $(`#form [data-campo="${chave}"]`);
     if (!el) return;
     el.scrollIntoView({ block: 'center' });
@@ -660,7 +677,7 @@
   async function fazerCopia() {
     const r = await window.api.fazerCopia(dados, `Copia-dos-Contratos-${Util.hoje()}.json`);
     if (r.erro) await perguntar('A cópia não foi feita', esc(r.erro));
-    else if (r.caminho) await perguntar('Cópia de segurança feita', `${quantos(dados.contratos.length)} em:\n${esc(r.caminho)}\n\nGuarde este arquivo fora do computador, em um pen drive ou no Google Drive.`);
+    else if (r.caminho) await perguntar('Cópia de segurança feita', `${quantos(dados.contratos.length)} em:\n${esc(r.caminho)}\n\nGuarde este arquivo também fora deste aparelho, em um pen drive ou no Google Drive.`);
   }
   async function restaurarCopia() {
     const r = await window.api.abrirCopia();
@@ -717,12 +734,13 @@
     },
     async excluir(b) {
       const x = achar(b);
-      if (!await perguntar('Excluir este contrato?', `${esc(x.cliente.nome || 'Cliente sem nome')}, ${esc(x.servico.nome)}. Não dá para desfazer. PDFs já gerados continuam no computador.`, [['', 'Cancelar'], ['ok', 'Excluir contrato', 'perigo']])) return;
+      if (!await perguntar('Excluir este contrato?', `${esc(x.cliente.nome || 'Cliente sem nome')}, ${esc(x.servico.nome)}. Não dá para desfazer. PDFs já gerados continuam guardados.`, [['', 'Cancelar'], ['ok', 'Excluir contrato', 'perigo']])) return;
       dados.contratos = dados.contratos.filter((y) => y !== x);
       if (!gravar()) await perguntar('Não foi possível salvar', esc($('#situacao').textContent));
       desenharLista();
     },
     voltar: irLista,
+    ver: (b) => ver(b.dataset.ver),
     tema(b) {
       dados.tema = b.dataset.tema;
       aplicarTema();

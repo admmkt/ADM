@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Editor de Contratos</title>
 <link rel="stylesheet" href="contrato.css">
 <link rel="stylesheet" href="app.css">
@@ -54,6 +55,7 @@
     <form id="form" class="vidro" autocomplete="off"></form>
     <div id="previa" class="vidro" aria-label="Prévia do contrato"></div>
   </div>
+  <nav class="barra-celular vidro" aria-label="Contrato"><div class="tema"><button type="button" data-acao="ver" data-ver="form">Preencher</button><button type="button" data-acao="ver" data-ver="previa">Ver contrato</button></div><button type="button" class="principal" data-acao="pdf">Gerar PDF</button></nav>
 </main>
 
 <div id="medidor" aria-hidden="true"></div>
