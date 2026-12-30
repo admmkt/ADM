@@ -145,3 +145,16 @@ R.update({
  (3.6,[('nina','Desfoque de movimento. Agora parece cinema.')]),
  (4.,[('nina','Antes, e depois. Qual mudou mais?')]),
  (3.8,[('nina','Me conta nos comentários.')])]})
+
+# ---------- Mel, da animação (personagem 3D enviada pelo usuário)
+PROF['pulo-vivo']='mel'
+R['pulo-vivo']=[
+ (4.2,[('mel','É o mesmo pulo. Mas só um deles parece vivo.')]),
+ (4.4,[('mel','Eu sou a Mel, da animação. O segredo são quatro truques.')]),
+ (4.6,[('mel','Um: antecipação. Antes de subir, o corpo desce.')]),
+ (4.8,[('mel','Dois: estica e amassa. Estica no ar, e amassa na chegada.')]),
+ (4.8,[('mel','Três: atraso. O corpo para, e o cabelo chega depois.')]),
+ (4.8,[('mel','Quatro: ritmo. Devagar lá em cima, rápido na descida.')]),
+ (4.4,[('mel','Agora, junta tudo. Olha a diferença!')]),
+ (5.0,[('mel','Eles fazem parte dos doze princípios da animação, do livro A Ilusão da Vida.')]),
+ (4.6,[('mel','Salva, e procura os quatro no próximo desenho que você assistir.')])]

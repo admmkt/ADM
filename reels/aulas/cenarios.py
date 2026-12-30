@@ -27,7 +27,7 @@ def mundo(f=1.):
     wd=bpy.data.worlds.get('ibl') or bpy.data.worlds.new('ibl');sc.world=wd;wd.use_nodes=True;t=wd.node_tree;b=t.nodes['Background']
     if 'E' not in t.nodes:e=t.nodes.new('ShaderNodeTexEnvironment');e.name='E';e.image=_ibl[0];t.links.new(e.outputs[0],b.inputs[0])
     b.inputs[1].default_value=f
-TINTA={'escritorio':('#5a4a3a','#ffc27a'),'luz':('#3a3f55','#ffd9a0'),'direcao':('#4a392a','#ffb84a'),'camera':('#46403a','#ffc066'),'som':('#2c4543','#6fd6c0'),'ilha':('#39305a','#9a86ff'),'producao':('#4f3a2c','#ff9a5a'),'neutro':('#3a3742','#ffb84a')}
+TINTA={'animacao':('#2b4c94','#ffc472'),'escritorio':('#5a4a3a','#ffc27a'),'luz':('#3a3f55','#ffd9a0'),'direcao':('#4a392a','#ffb84a'),'camera':('#46403a','#ffc066'),'som':('#2c4543','#6fd6c0'),'ilha':('#39305a','#9a86ff'),'producao':('#4f3a2c','#ff9a5a'),'neutro':('#3a3742','#ffb84a')}
 def meio(k0):
     for o in list(sc.collection.objects)[k0:]:o['meio']=1
 def sala(nome,esc=1.,parede='tijolo',neon=True):
@@ -91,6 +91,12 @@ def s_ilha(p,k0,perto):
 def s_producao(p,k0,perto):
     if p.get('props')!='limpo':mesa(5.6,3.4,3.6,2,4.2);cx((5.2,3.2,4.36),(1.3,1.7,.08),MD,.2);cx((5.2,3.2,4.41),(1.1,1.4,.03),PA,.2,ch=.004);cil((6.2,3.9,4.3),(6.2,3.9,5.),.27,AM,.33);caixas(-5.8,3.4,.15)
     refletor((-6.4,6,16),(0,0,6),'#ff9a5a',6);meio(k0)
+def s_animacao(p,k0,perto):
+    if p.get('props')!='limpo':
+        mesa(-6.1,4.6,3.8,2.2,4.);cx((-6.1,4.3,4.75),(2.7,.12,1.9),LZ(.85,'#fff0d2'),0,-.62);cx((-6.1,4.42,4.66),(3.0,.12,2.2),PR,0,-.62)
+        for i in range(5):cil((-7.4+.28*i,5.3,4.),(-7.4+.28*i,5.3,4.8),.06,[AM,PA,mat('#6f9e75',.6),mat('#d8604a',.6),AM][i])
+        monitor(6.1,5.4,5.6,4.4,2.8,'linha',-.25);mesa(6.1,5.4,3.6,1.8,4.4,PR);caixas(5.6,2.9,.2)
+    refletor((-6.4,6,16),(0,0,6),'#ffc472',6);meio(k0)
 def s_neutro(p,k0,perto):meio(k0)
 # cena que será filmada na aula de cor: escritório à noite com janela e luminária
 def s_escritorio(p,k0,perto):

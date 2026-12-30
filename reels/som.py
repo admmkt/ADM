@@ -35,6 +35,15 @@ if reel=='dolly-zoom':
     add(X,s[2]+.7,swoosh(2),.5); add(X,s[3]+.6,swoosh(1.9),.5); add(X,s[4]+.35,glide(45,62,1.75),.10); add(X,s[4]+2.3,glide(62,45,1.5),.08)
     for i in range(3): add(X,s[5]+.9+i*.5,bell(n(76+i*3)),.06)
     add(X,s[6]+.4,glide(45,69,3),.10); typing(s[6]+.4,42)
+elif reel=='pulo-vivo':
+    # saídas e chegadas de cada pulo, medidas na própria animação (mel_sons.py)
+    for tipo,t,vivo,pan in json.load(open('voz/pulo-vivo.som.json')):
+        if tipo=='sai': add(X,t-.05,swoosh(.42),.75 if vivo else .15,pan); vivo and add(X,t-.02,glide(57,76,.30),.06,pan)
+        elif tipo=='cai': add(X,t,thump(),.85 if vivo else .30,pan); vivo and add(X,t,click(),.4,pan); vivo and add(X,t+.05,glide(64,55,.22),.05,pan)
+        elif tipo=='agacha': add(X,t,glide(60,48,.34),.05,pan)
+        elif tipo=='gira': add(X,t,swoosh(.36),.7); add(X,t+.24,swoosh(.5),.3)
+    for i in range(4): add(X,T0[1][2]+T0[1][3]*.80+i*.10,bell(n((69,72,76,81)[i])),.08,-.3+i*.2)
+    typing(s[7]+.5,34)
 elif reel=='corte-escondido':
     def walk(a,t0,t1,r=1): # pés tocam o chão a cada meio ciclo
         for q in np.arange(np.ceil(t0*2)/2,t1,.5): add(X,a+(q-t0)/r,step(),.5,.15*(-1)**int(q*2))

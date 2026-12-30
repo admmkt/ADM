@@ -112,7 +112,7 @@ def titulo(I,ls,t,t0,y=190,mx=112):
         u=(t-t0-.06-.13*i)/.32
         if u<=0:continue
         a=linha(s,'h',tam,AMB if c else PAPEL);k=sai3(u);cola(I,a,30,y+i*tam*1.06+(1-k)*46,min(1,u*2.2))
-CORES={'teo':(120,196,255),'caio':AMB,'bento':(111,214,192),'lia':(255,150,170),'nina':(178,160,255),'dora':(255,154,90)};FUNC={'teo':'câmera','caio':'direção','bento':'som','lia':'luz','nina':'edição','dora':'produção'};NOME={'teo':'TÉO','nina':'CLARA'}
+CORES={'teo':(120,196,255),'caio':AMB,'bento':(111,214,192),'lia':(255,150,170),'nina':(178,160,255),'dora':(255,154,90),'mel':(150,214,150)};FUNC={'teo':'câmera','caio':'direção','bento':'som','lia':'luz','nina':'edição','dora':'produção','mel':'animação'};NOME={'teo':'TÉO','nina':'CLARA'}
 def legenda(I,t):
     for f in m['falas']:
         if f['a']-.05<=t<f['a']+f['d']+.12:
